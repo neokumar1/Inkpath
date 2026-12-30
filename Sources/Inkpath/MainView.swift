@@ -29,7 +29,7 @@ struct MainView: View {
         }
         .frame(minWidth: 640, minHeight: 520)
         .background(Color("Wall", light: 0xE4E1DB, dark: 0x1A1A1D))
-        .navigationTitle(showsGallery ? "Gallery" : isToday ? "Today" : title(name))
+        .navigationTitle(showsGallery ? "Gallery" : showsExample ? "Example" : isToday ? "Today" : title(name))
         .toolbar { toolbar }
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         .onChange(of: name) { display = nil }

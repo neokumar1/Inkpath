@@ -22,7 +22,7 @@ func background(_ across: Double) -> CGColor {
     var low = 0.0, high = 1.0
     for _ in 0..<20 {
         let middle = (low + high) / 2
-        color = NSColor(hue: 0.10 - 0.04 * across, saturation: 0.32, brightness: middle, alpha: 1).usingColorSpace(.sRGB)!
+        color = NSColor(hue: 0.60 + 0.05 * across, saturation: 0.30, brightness: middle, alpha: 1).usingColorSpace(.sRGB)!
         let luminance = 0.2126 * light(color.redComponent) + 0.7152 * light(color.greenComponent) + 0.0722 * light(color.blueComponent)
         if luminance < brightness { low = middle } else { high = middle }
     }
