@@ -36,16 +36,20 @@ struct ExportMenu: View {
     }
 
     private func save(_ format: Print.Format) {
-        let panel = NSSavePanel()
-        panel.allowedContentTypes = [format.type]
-        panel.nameFieldStringValue = "Inkpath \(name)"
-        panel.canCreateDirectories = true
-        guard panel.runModal() == .OK, let url = panel.url else { return }
         let page = page, dark = dark
-        Task {
-            do { try await Task.detached { try page.on(isDark: dark).data(as: format).write(to: url, options: .atomic) }.value } catch { problem = error.localizedDescription }
-        }
+        Task { problem = await Inkpath.save("Inkpath \(name)", as: format.type) { try page.on(isDark: dark).data(as: format) } }
     }
+}
+
+/// Asks where to, and draws and writes in the background. Gives back what went wrong.
+func save(_ name: String, as type: UTType, _ make: @escaping @Sendable () throws -> Data) async -> String? {
+    let panel = NSSavePanel()
+    panel.allowedContentTypes = [type]
+    panel.nameFieldStringValue = name
+    panel.canCreateDirectories = true
+    guard panel.runModal() == .OK, let url = panel.url else { return nil }
+    do { try await Task.detached { try make().write(to: url, options: .atomic) }.value } catch { return error.localizedDescription }
+    return nil
 }
 
 /// Drawn only once someone chose where to share it.

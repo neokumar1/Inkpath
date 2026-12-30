@@ -12,7 +12,7 @@ import InkpathPrint
 import UniformTypeIdentifiers
 
 let arguments = CommandLine.arguments
-guard arguments.count >= 3 else { fatalError("InkpathRender looks|dark|stamps|icon|replay|days <folder>") }
+guard arguments.count >= 3 else { fatalError("InkpathRender looks|dark|stamps|postcards|icon|replay|days <folder>") }
 let folder = URL(fileURLWithPath: arguments[2])
 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
 
@@ -55,6 +55,14 @@ case "stamps":
     // All sets, or one, and with a postmark if there's a fourth word: InkpathRender stamps <folder> [set] [sent]
     let sets = arguments.count > 3 ? [Award.Kind(rawValue: arguments[3])!] : Award.Kind.allCases
     for set in sets { save(Stamp.sheet(set.awards.map { Stamp($0, units: .metric) }, columns: 4, scale: 1.4, background: Ink(0xDDD8CE), date: arguments.count > 4 ? .now : nil), "stamps-\(set.rawValue).png") }
+case "postcards":
+    // InkpathRender postcards <folder> [stamps...]
+    for award in arguments.count > 3 ? arguments[3...].map({ Award.named($0)! }) : Award.all {
+        let stamp = Stamp(award, units: .metric)
+        for shape in Postcard.Shape.allCases {
+            save(Postcard(stamp, date: .now, shape: shape, from: ["MacBook Pro (16-inch, 2021)", "Studio Display"], units: .metric).image(), "\(award.id)-\(shape.rawValue).png")
+        }
+    }
 case "replay":
     let day = SampleDay.make(moves: 1300)
     guard let replay = Replay(Print(day: day, sheet: day.sheets[0], style: .ink), scale: 1) else { fatalError("Can't draw") }
@@ -68,5 +76,5 @@ case "days":
     }
     print("Wrote \(store.days().count) days")
 default:
-    fatalError("InkpathRender looks|dark|stamps|icon|replay|days <folder>")
+    fatalError("InkpathRender looks|dark|stamps|postcards|icon|replay|days <folder>")
 }

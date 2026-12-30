@@ -5,7 +5,7 @@ import SwiftUI
 
 /// The names under which choices are kept.
 enum Setting {
-    static let style = "style", units = "units", showsDistance = "showsDistance", appearance = "appearance", playsSounds = "playsSounds"
+    static let style = "style", units = "units", showsDistance = "showsDistance", appearance = "appearance", playsSounds = "playsSounds", postcardShape = "postcardShape", postcardFrom = "postcardFrom"
 }
 
 /// Light or dark, for the windows and for the paper.

@@ -3,6 +3,14 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
+func png(_ image: CGImage?, dpi: Int) throws -> Data {
+    let data = NSMutableData()
+    guard let image, let file = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else { throw CocoaError(.fileWriteUnknown) }
+    CGImageDestinationAddImage(file, image, [kCGImagePropertyDPIWidth: dpi, kCGImagePropertyDPIHeight: dpi] as CFDictionary)
+    guard CGImageDestinationFinalize(file) else { throw CocoaError(.fileWriteUnknown) }
+    return data as Data
+}
+
 extension Print {
     public enum Format: String, CaseIterable, Sendable {
         case png, pdf, svg
@@ -11,19 +19,11 @@ extension Print {
 
     public func data(as format: Format) throws -> Data {
         switch format {
-        case .png: try png()
+        // 3600 pixels wide, enough for 12 inches on paper.
+        case .png: try InkpathPrint.png(image(scale: 3), dpi: 300)
         case .pdf: try pdf()
         case .svg: Data(svg().utf8)
         }
-    }
-
-    /// 3600 pixels wide, enough for 12 inches on paper.
-    private func png() throws -> Data {
-        let data = NSMutableData()
-        guard let image = image(scale: 3), let file = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else { throw CocoaError(.fileWriteUnknown) }
-        CGImageDestinationAddImage(file, image, [kCGImagePropertyDPIWidth: 300, kCGImagePropertyDPIHeight: 300] as CFDictionary)
-        guard CGImageDestinationFinalize(file) else { throw CocoaError(.fileWriteUnknown) }
-        return data as Data
     }
 
     private func pdf() throws -> Data {

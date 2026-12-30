@@ -112,7 +112,7 @@ public struct Award: Identifiable, Hashable, Sendable {
         Award("tv", .displays, "Television", "Drawn on a TV. The same flick of the wrist goes a lot further here."),
 
         Award("first", .days, "First Print", "The first line of many."),
-        Award("clicks", .days, "Thousand Clicks", "A thousand clicks in a single day. The button is fine, thank you."),
+        Award("clicks", .days, "Thousand Clicks", "A thousand clicks in a single day. The button is fine, thanks."),
         Award("far", .days, "Long Haul", "Half a kilometer in a single day, all of it on a screen."),
         Award("quiet", .days, "Quiet Day", "Less than ten meters all day. Inkpath assumes you were outside."),
 

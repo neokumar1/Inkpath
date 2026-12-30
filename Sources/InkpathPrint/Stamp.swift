@@ -42,6 +42,7 @@ public struct Stamp: Sendable {
     private static let marks: [String: (Double, Double)] = [
         "fuji": (0, 176), "stratosphere": (0, 176), "space": (-172, 176), "midnight": (0, 176), "titanic": (0, 176),
         "pitch": (0, 168), "manhattan": (-172, 176), "camino": (0, 176), "proDisplayXDR": (0, 176),
+        "quiet": (-86, 0),
     ]
 
     /// A picture of it, with a postmark if it has been sent.

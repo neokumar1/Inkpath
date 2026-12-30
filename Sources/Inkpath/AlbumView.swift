@@ -258,6 +258,7 @@ private struct StampDetail: View {
     let space: Namespace.ID
     let close: () -> Void
     @Environment(Journal.self) private var journal
+    @State private var isSharing = false
 
     var body: some View {
         let stamp = journal.album.stamp(award.id)
@@ -275,9 +276,14 @@ private struct StampDetail: View {
                     if let source = award.source.flatMap(URL.init), let host = source.host() {
                         Link("Source: \(host.replacing(/^www\./, with: ""))", destination: source).font(.callout)
                     }
-                    Button("Done", action: close).keyboardShortcut(.cancelAction).padding(.top, 8)
+                    HStack {
+                        Button("Share as Postcard…") { isSharing = true }.buttonStyle(.borderedProminent)
+                        Button("Done", action: close).keyboardShortcut(.cancelAction)
+                    }
+                    .padding(.top, 8)
                 }
                 .frame(width: 300, alignment: .leading)
+                .sheet(isPresented: $isSharing) { PostcardSheet(award: award, units: units) }
             }
             .padding(32)
         }

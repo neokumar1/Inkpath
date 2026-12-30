@@ -58,3 +58,9 @@ import Testing
     }
     try Foley.wave(Foley.track(extras: [6.05, 6.22, 6.37])).write(to: folder.appending(path: "track.wav"))
 }
+
+@Test func postcardsNeverSayWhatSomeoneCalledTheirDisplay() {
+    let displays = Displays(defaults: UserDefaults(suiteName: "postcards")!)
+    let tv = Displays.describe(UUID(), name: "Kim's TV", isApple: false, isBuiltIn: false, frame: CGRect(x: 0, y: 0, width: 1920, height: 1080), told: CGSize(width: 1430, height: 800), pixels: 3840, corrected: nil)
+    #expect(displays.sender([tv, tv]) == [Displays.mac, "Television"])
+}

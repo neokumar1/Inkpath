@@ -40,3 +40,27 @@ import Testing
     #expect(shares.first == 0 && shares.last == 1)
     #expect(zip(shares, shares.dropFirst()).allSatisfy(<), "Lines never disappear again: \(shares)")
 }
+
+@Test func postcardsAreWrittenByWhoeverSendsThem() {
+    for award in Award.all {
+        let card = Postcard(Stamp(award, units: .metric), date: nil, shape: .wide, units: .metric)
+        #expect(!card.story.contains(/\b[Yy]ou(r|rs)?\b/), "\(award.id): \(card.story)")
+        #expect(!card.greeting.0.isEmpty && !card.greeting.1.isEmpty)
+        #expect(card.story.contains("0.7 m") == (award.kind == .walk))
+    }
+}
+
+@Test func postcardsKeepWhatTheySayInsideTheCard() throws {
+    let stamp = Stamp(.named("mouse")!, units: .imperial), long = Array(repeating: "Mac Studio (2025) with a name that never seems to end", count: 5)
+    for shape in Postcard.Shape.allCases {
+        let blank = try #require(Postcard(stamp, date: .now, shape: shape).image()), full = try #require(Postcard(stamp, date: .now, shape: shape, from: long).image())
+        #expect(blank.width == Int(shape.size.width) && blank.height == Int(shape.size.height))
+        let a = try #require(blank.dataProvider?.data) as Data, b = try #require(full.dataProvider?.data) as Data
+        #expect(a != b)
+        // The outermost 80 pixels on the left and right stay empty.
+        for y in stride(from: 0, to: full.height, by: 3) {
+            for x in [Int](0..<80) + (full.width - 80..<full.width) where b[y * full.bytesPerRow + x * 4] != b[0] { Issue.record("\(shape): ink at \(x), \(y)"); return }
+        }
+    }
+    #expect(try Postcard(stamp, date: .now, shape: .tall).png().starts(with: [0x89, 0x50, 0x4E, 0x47]))
+}
