@@ -50,4 +50,6 @@ actor ThumbnailMaker {
         if order.count > 60 { made[order.removeFirst()] = nil }
         return image
     }
+
+    func forget() { (made, order) = ([:], []) }
 }

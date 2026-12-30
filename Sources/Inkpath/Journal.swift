@@ -23,14 +23,16 @@ final class Journal {
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let source = PointerSource()
+    @ObservationIgnored private let screens: @MainActor () -> [Recorder.Screen]
     @ObservationIgnored private var recorder = Recorder()
     @ObservationIgnored private var unwritten: [Entry] = []
     @ObservationIgnored private var span = Date.distantPast..<Date.distantPast
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var watchers: [(NotificationCenter, any NSObjectProtocol)] = []
 
-    init(store: DayStore = DayStore(), defaults: UserDefaults = .standard) {
+    init(store: DayStore = DayStore(), defaults: UserDefaults = .standard, screens: @escaping @MainActor () -> [Recorder.Screen] = PointerSource.screens) {
         self.store = store
+        self.screens = screens
         self.defaults = defaults
         isPaused = defaults.bool(forKey: "isPaused")
         keepsDrawings = defaults.object(forKey: "keepsDrawings") as? Bool ?? true
@@ -51,7 +53,7 @@ final class Journal {
         let workspace = NSWorkspace.shared.notificationCenter
         watch(workspace, [NSWorkspace.willSleepNotification, NSWorkspace.sessionDidResignActiveNotification, NSWorkspace.willPowerOffNotification]) { $0.lift(); $0.flush() }
         watch(workspace, [NSWorkspace.didWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification]) { $0.source.refresh(); $0.lift() }
-        watch(.default, [NSApplication.didChangeScreenParametersNotification]) { $0.source.refresh(); $0.recorder.setScreens(PointerSource.screens(), time: $0.now) }
+        watch(.default, [NSApplication.didChangeScreenParametersNotification]) { $0.source.refresh(); $0.recorder.setScreens($0.screens(), time: $0.now) }
         watch(.default, [.NSSystemClockDidChange, .NSSystemTimeZoneDidChange, .NSCalendarDayChanged]) { $0.source.refresh(); $0.turnPage(at: .now) }
         watch(.default, [NSApplication.willTerminateNotification]) { $0.flush() }
     }
@@ -89,7 +91,7 @@ final class Journal {
 
     private var now: UInt32 { UInt32(min(max(Date.now.timeIntervalSince(span.lowerBound), 0), 90_000) * 1000) }
 
-    private func hear(_ event: PointerSource.Event, at time: Date) {
+    func hear(_ event: PointerSource.Event, at time: Date) {
         if !span.contains(time) { turnPage(at: time) }
         let time = UInt32(max(time.timeIntervalSince(span.lowerBound), 0) * 1000)
         switch event {
@@ -137,7 +139,7 @@ final class Journal {
         }
         recorder = Recorder(known: known)
         recorder.keepsPath = keepsDrawings
-        recorder.setScreens(PointerSource.screens(), time: now)
+        recorder.setScreens(screens(), time: now)
         days = store.days()
         revision += 1
     }

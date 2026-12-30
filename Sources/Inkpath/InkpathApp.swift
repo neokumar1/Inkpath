@@ -49,14 +49,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var opensWindow = true
 
     override init() {
-        #if DEBUG
-        // Try the app with made-up days, away from your own: INKPATH_DAYS=<folder>
+        // Try the app with made-up days, away from your own. See CONTRIBUTING.md.
         if let folder = ProcessInfo.processInfo.environment["INKPATH_DAYS"] {
             journal = Journal(store: DayStore(folder: URL(fileURLWithPath: folder)))
             super.init()
             return
         }
-        #endif
         journal = Journal()
         super.init()
     }

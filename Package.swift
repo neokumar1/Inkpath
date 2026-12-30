@@ -12,6 +12,7 @@ let package = Package(
         .executableTarget(name: "Inkpath", dependencies: ["InkpathCore", "InkpathPrint"], swiftSettings: [.defaultIsolation(MainActor.self)]),
         // Developer tool: draws made-up days to images, so the look can be checked without waiting a day.
         .executableTarget(name: "InkpathRender", dependencies: ["InkpathCore", "InkpathPrint"]),
+        .testTarget(name: "InkpathTests", dependencies: ["Inkpath"], swiftSettings: [.defaultIsolation(MainActor.self)]),
         .testTarget(name: "InkpathCoreTests", dependencies: ["InkpathCore"]),
         .testTarget(name: "InkpathPrintTests", dependencies: ["InkpathCore", "InkpathPrint"]),
     ]

@@ -9,6 +9,8 @@ struct GalleryView: View {
     @AppStorage(Setting.units) private var units = Units.system
     @State private var deleting: String?
     @State private var problem: String?
+    /// Today is drawn as it was when the gallery opened, not again every few seconds.
+    @State private var revision = 0
 
     var body: some View {
         ScrollView {
@@ -16,7 +18,7 @@ struct GalleryView: View {
                 ForEach(journal.days, id: \.self) { name in
                     Button { open(name) } label: {
                         VStack(alignment: .leading, spacing: 10) {
-                            Thumbnail(name: name, style: style, units: units)
+                            Thumbnail(name: name, revision: name == journal.today ? revision : 0, style: style, units: units)
                                 .shadow(color: .black.opacity(0.10), radius: 1, y: 1)
                                 .shadow(color: .black.opacity(0.16), radius: 10, y: 6)
                             Text(label(name)).font(.system(.callout, design: .serif)).foregroundStyle(.secondary)
@@ -29,6 +31,7 @@ struct GalleryView: View {
             }
             .padding(36)
         }
+        .onAppear { journal.flush(); revision = journal.revision }
         .overlay {
             if journal.days.isEmpty {
                 ContentUnavailableView("No prints yet", systemImage: "square.grid.2x2", description: Text("Your first day will hang here."))

@@ -33,7 +33,7 @@ struct MainView: View {
         .toolbar { toolbar }
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         .onChange(of: name) { display = nil }
-        .onDisappear { model.close() }
+        .onDisappear { model.close(); Task { await ThumbnailMaker.shared.forget() } }
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
@@ -52,9 +52,9 @@ struct MainView: View {
         }
         ToolbarItem {
             Picker("Style", selection: $style) {
-                Label("Ink on paper", systemImage: "pencil.and.scribble").tag(Style.ink)
-                Label("Night lights", systemImage: "moon.stars").tag(Style.night)
-                Label("Contour map", systemImage: "map").tag(Style.contour)
+                symbol("pencil.and.scribble", for: .ink)
+                symbol("moon.stars", for: .night)
+                symbol("map", for: .contour)
             }
             .pickerStyle(.segmented)
             .help("Ink on paper, Night lights or Contour map")
@@ -63,6 +63,11 @@ struct MainView: View {
             ToolbarSpacer(.fixed)
             ToolbarItem { ExportMenu(page: page, name: showsExample ? "Example" : name) }
         }
+    }
+
+    /// A label's text gets lost in a segment, and VoiceOver would say "Clear Night".
+    private func symbol(_ symbol: String, for style: Style) -> some View {
+        Image(nsImage: NSImage(systemSymbolName: symbol, accessibilityDescription: style.name) ?? NSImage()).tag(style)
     }
 
     private func title(_ name: String) -> String {

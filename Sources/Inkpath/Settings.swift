@@ -25,7 +25,7 @@ struct SettingsView: View {
                 Toggle("Show today's distance in the menu bar", isOn: $showsDistance)
                 Picker("Units", selection: $units) {
                     Text("Same as this Mac").tag(Units.system)
-                    Text("Metres and kilometres").tag(Units.metric)
+                    Text("Meters and kilometers").tag(Units.metric)
                     Text("Feet and miles").tag(Units.imperial)
                 }
             }
@@ -39,7 +39,7 @@ struct SettingsView: View {
                     Button("Delete All…", role: .destructive) { isDeleting = true }.disabled(journal.days.isEmpty)
                 } label: {
                     Text("Your days")
-                    Text("They stay on this Mac. Nothing is ever sent anywhere.")
+                    Text("They never leave this Mac.")
                 }
             } header: {
                 Text("Privacy")
