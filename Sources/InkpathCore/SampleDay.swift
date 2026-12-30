@@ -5,6 +5,10 @@ import Foundation
 /// The hand is a rough model: it swings in slight curves, hurries over long ways, overshoots, corrects and rests.
 public enum SampleDay {
     public static func make(moves: Int, seed: UInt64 = 7, date: Date = .now) -> Day {
+        Day(date: date, entries: entries(moves: moves, seed: seed))
+    }
+
+    public static func entries(moves: Int, seed: UInt64 = 7) -> [Entry] {
         var random = Seeded(state: seed)
         let display = Display(id: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!, width: 1728, height: 1117, physicalWidth: 345)
         var recorder = Recorder()
@@ -43,7 +47,7 @@ public enum SampleDay {
             time += rest * min(-log(max(random.unit(), 1e-6)), 5) * (random.unit() < 0.04 ? 9 : 0.68)
             time = min(time, 86_000)
         }
-        return Day(date: date, entries: recorder.take(time: UInt32(time * 1000)))
+        return recorder.take(time: UInt32(time * 1000))
     }
 
     private struct Seeded {
