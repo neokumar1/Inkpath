@@ -12,7 +12,7 @@ import InkpathPrint
 import UniformTypeIdentifiers
 
 let arguments = CommandLine.arguments
-guard arguments.count >= 3 else { fatalError("InkpathRender looks|dark|stamps|postcards|icon|replay|days <folder>") }
+guard arguments.count >= 3 else { fatalError("InkpathRender looks|dark|stamps|postcards|film|icon|replay|days <folder>") }
 let folder = URL(fileURLWithPath: arguments[2])
 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
 
@@ -63,6 +63,19 @@ case "postcards":
             save(Postcard(stamp, date: .now, shape: shape, from: ["MacBook Pro (16-inch, 2021)", "Studio Display"], units: .metric).image(), "\(award.id)-\(shape.rawValue).png")
         }
     }
+case "film":
+    // Layers to animate elsewhere: InkpathRender film <folder> [stamps...]
+    for award in arguments[3...].map({ Award.named($0)! }) {
+        guard let engraver = Engraver(Stamp(award, units: .metric), scale: 6), let order = engraver.order else { fatalError("Can't engrave") }
+        for (name, image) in [("lines", engraver.lines), ("full", engraver.full), ("order", order)] { save(image, "\(award.id)-\(name).png") }
+    }
+    let size = 640.0, mark = CGContext(data: nil, width: Int(size), height: Int(size), bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    mark.translateBy(x: size / 2, y: size / 2)
+    mark.scaleBy(x: size / 96, y: -size / 96)
+    mark.addPath(Postmark.path(.now))
+    mark.setFillColor(Postmark.ink.cgColor)
+    mark.fillPath()
+    save(mark.makeImage(), "postmark.png")
 case "replay":
     let day = SampleDay.make(moves: 1300)
     guard let replay = Replay(Print(day: day, sheet: day.sheets[0], style: .ink), scale: 1) else { fatalError("Can't draw") }
@@ -76,5 +89,5 @@ case "days":
     }
     print("Wrote \(store.days().count) days")
 default:
-    fatalError("InkpathRender looks|dark|stamps|postcards|icon|replay|days <folder>")
+    fatalError("InkpathRender looks|dark|stamps|postcards|film|icon|replay|days <folder>")
 }

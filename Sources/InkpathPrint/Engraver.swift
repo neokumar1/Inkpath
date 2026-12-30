@@ -73,6 +73,14 @@ public struct Engraver: @unchecked Sendable {
         }
     }
 
+    /// Every pixel in the gray of its moment, for films made outside the app.
+    public var order: CGImage? {
+        CGDataProvider(data: Data(times) as CFData).flatMap {
+            CGImage(width: lines.width, height: lines.height, bitsPerComponent: 8, bitsPerPixel: 8, bytesPerRow: lines.width, space: CGColorSpaceCreateDeviceGray(),
+                    bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue), provider: $0, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+        }
+    }
+
     /// Opaque where the lines are cut already. `share` goes from 0 to 1.
     public func mask(at share: Double) -> CGImage? {
         let soft = 0.035, now = share * (1 + soft)
