@@ -51,24 +51,4 @@ final class PointerSource {
 
     /// Remote control and automation can send events without a time, or with a wrong one. Those would end up in another day.
     static func time(_ told: Date, now: Date = .now) -> Date { abs(told.timeIntervalSince(now)) < 10 ? told : now }
-
-    static func screens() -> [Recorder.Screen] {
-        NSScreen.screens.compactMap { screen in
-            guard let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID else { return nil }
-            let frame = CGDisplayBounds(id), size = CGDisplayScreenSize(id)
-            // A display on its side may still describe itself lying down.
-            let isTurned = (frame.width > frame.height) != (size.width > size.height)
-            let uuid = CGDisplayCreateUUIDFromDisplayID(id)?.takeRetainedValue()
-            let name = uuid.flatMap { CFUUIDCreateString(nil, $0) as String? }.flatMap(UUID.init) ?? UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, UInt8(id >> 24 & 255), UInt8(id >> 16 & 255), UInt8(id >> 8 & 255), UInt8(id & 255)))
-            return Recorder.Screen(display: Display(id: name, width: frame.width, height: frame.height, physicalWidth: isTurned ? size.height : size.width), frame: frame)
-        }
-    }
-
-    /// What to call a display that's connected right now.
-    static func name(of display: Display) -> String? {
-        NSScreen.screens.first { screen in
-            guard let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID, let uuid = CGDisplayCreateUUIDFromDisplayID(id)?.takeRetainedValue() else { return false }
-            return CFUUIDCreateString(nil, uuid) as String? == display.id.uuidString
-        }?.localizedName
-    }
 }

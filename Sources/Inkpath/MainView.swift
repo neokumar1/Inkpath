@@ -182,7 +182,7 @@ struct PrintView: View {
             if model.displays.count > 1 {
                 Picker("Display", selection: Binding { display ?? model.displays[0] } set: { display = $0 }) {
                     ForEach(Array(model.displays.enumerated()), id: \.element) { index, display in
-                        Text(PointerSource.name(of: display) ?? "Display \(index + 1)").tag(display)
+                        Text(journal.displays.connected.first { $0.id == display.id }?.name ?? "Display \(index + 1)").tag(display)
                     }
                 }
                 .labelsHidden().fixedSize().help("Which display to show")

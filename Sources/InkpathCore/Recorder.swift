@@ -15,6 +15,9 @@ public struct Recorder: Sendable {
     public var keepsPath = true
     public private(set) var pending: [Entry] = []
 
+    /// Where the pointer is, unless its line was lifted.
+    public var current: Display? { last.map { screens[$0.screen].display } }
+
     private var screens: [Screen] = []
     private var known: [Display] = []
     private var last: (point: CGPoint, time: UInt32, screen: Int)?

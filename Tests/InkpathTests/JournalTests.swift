@@ -76,7 +76,7 @@ import Testing
         journal.flush()
         try journal.delete(journal.days)
         #expect(journal.days.isEmpty)
-        #expect(journal.totals == Journal.Totals())
+        #expect(journal.totals == Numbers())
         journal.hear(.move(CGPoint(x: 500, y: 0)), at: .now)
         journal.hear(.move(CGPoint(x: 600, y: 0)), at: .now)
         journal.flush()
@@ -95,4 +95,39 @@ import Testing
         #expect(abs(journal.totals.millimeters - 150) < 0.01)
         #expect(try #require(try journal.store.day("2026-12-28")).sheets.allSatisfy { $0.length == 0 })
     }
+
+    @Test func oldDaysEarnStampsWithTheirOwnDate() async throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = DayStore(folder: folder)
+        try store.append([.tally(time: 0, millimeters: 4_000, clicks: 0, scrolled: 0)], to: "2026-12-26")
+        try store.append([.tally(time: 0, millimeters: 2_000, clicks: 0, scrolled: 0)], to: "2026-12-27")
+        let journal = journal()
+        journal.hear(.move(CGPoint(x: 0, y: 0)), at: time(28, 9, 0, 0))
+        while journal.album.stamps.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(journal.waiting.map(\.id) == ["giraffe", "first", "quiet"])
+        #expect(journal.album.stamps.map(\.day) == ["2026-12-27", "2026-12-26", "2026-12-27"])
+        journal.see(journal.waiting)
+        #expect(journal.waiting.isEmpty)
+        // Deleting days takes the distance back, but no stamp.
+        try journal.delete(["2026-12-26", "2026-12-27"])
+        #expect(journal.album.stamps.count == 3 && journal.album.meters(.climb, today: journal.today, journal.totals) == 0)
+        #expect(DayStore(folder: folder).readAlbum() == journal.album)
+        try journal.deleteAll()
+        #expect(journal.album.stamps.isEmpty && DayStore(folder: folder).readAlbum().stamps.isEmpty)
+    }
+}
+
+@Test func aCorrectedSizeChangesTheDistance() {
+    let frame = CGRect(x: 0, y: 0, width: 1920, height: 1080)
+    func tv(_ corrected: Double?) -> Displays.Connected {
+        Displays.describe(UUID(), name: "LG TV SSCR2", isApple: false, isBuiltIn: false, frame: frame, told: CGSize(width: 454, height: 255), pixels: 3840, corrected: corrected, mac: "Mac mini (2024)")
+    }
+    #expect(tv(nil).needsSize && abs(tv(nil).inches - 20.5) < 0.05)
+    #expect(!tv(55).needsSize && tv(55).kind == .tv)
+    // A 55-inch picture is 1,218 mm wide.
+    #expect(abs(tv(55).display.millimetersPerPoint * 1920 - 1217.6) < 1)
+    // Asked, but nobody wanted to say.
+    #expect(!tv(0).needsSize && abs(tv(0).inches - 20.5) < 0.05)
+    let turned = Displays.describe(UUID(), name: "DELL U2720Q", isApple: false, isBuiltIn: false, frame: CGRect(x: 0, y: 0, width: 1440, height: 2560), told: CGSize(width: 597, height: 336), pixels: 2160, corrected: nil, mac: "Mac mini (2024)")
+    #expect(turned.kind == .monitor && !turned.needsSize && abs(turned.display.millimetersPerPoint * 1440 - 336) < 0.01)
 }

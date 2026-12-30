@@ -57,7 +57,7 @@ struct SettingsView: View {
                 }
                 LabeledContent {
                     Button("Show in Finder") { NSWorkspace.shared.open(journal.store.folder) }.disabled(journal.days.isEmpty)
-                    Button("Delete All…", role: .destructive) { isDeleting = true }.disabled(journal.days.isEmpty)
+                    Button("Delete All…", role: .destructive) { isDeleting = true }.disabled(journal.days.isEmpty && journal.album.stamps.isEmpty)
                 } label: {
                     Text("Your days")
                     Text("They never leave this Mac.")
@@ -86,10 +86,10 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .frame(width: 480)
         .fixedSize(horizontal: false, vertical: true)
-        .confirmationDialog("Delete all \(journal.days.count) days?", isPresented: $isDeleting) {
-            Button("Delete All", role: .destructive) { attempt { try journal.delete(journal.days) } }
+        .confirmationDialog("Delete all days and stamps?", isPresented: $isDeleting) {
+            Button("Delete All", role: .destructive) { attempt { try journal.deleteAll() } }
         } message: {
-            Text("Every drawing and number is gone for good.")
+            Text("Every drawing, number and stamp is gone for good.")
         }
         .alert("That didn't work", isPresented: .constant(problem != nil)) { Button("OK") { problem = nil } } message: { Text(problem ?? "") }
     }
