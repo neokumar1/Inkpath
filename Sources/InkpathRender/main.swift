@@ -18,9 +18,9 @@ func save(_ image: CGImage?, _ name: String) {
 let date = try Date("2026-12-30T12:00:00Z", strategy: .iso8601)
 let days = [("quiet", 350), ("normal", 2200), ("busy", 9000)].map { ($0.0, SampleDay.make(moves: $0.1, date: date)) }
 let looks: [(String, InkStyle)] = [
-    ("A-pure", InkStyle()),
-    ("B-two-inks", InkStyle(clicks: Ink(0xD8412F))),
-    ("C-wet", InkStyle(ink: Ink(0x20304F), isWet: true)),
+    ("A-fine-pen", InkStyle()),
+    ("B-two-inks", InkStyle(ink: Ink(0x1F2A44), clicks: Ink(0xE0452C), pen: 0.3...2.6, strength: 0.8)),
+    ("C-brush", InkStyle(ink: Ink(0x23406B), pen: 0.5...11, strength: 0.5, isWet: true)),
 ]
 let scale = 0.75
 var sheet: CGContext?

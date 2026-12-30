@@ -13,8 +13,8 @@ public enum SampleDay {
         let areas: [(CGRect, Double)] = [
             (CGRect(x: 420, y: 230, width: 800, height: 620), 0.44), (CGRect(x: 60, y: 160, width: 210, height: 640), 0.15),
             (CGRect(x: 320, y: 60, width: 1000, height: 45), 0.12), (CGRect(x: 1380, y: 200, width: 290, height: 600), 0.10),
-            (CGRect(x: 480, y: 1050, width: 780, height: 40), 0.10), (CGRect(x: 40, y: 4, width: 500, height: 16), 0.04),
-            (CGRect(x: 1400, y: 4, width: 300, height: 16), 0.05)]
+            (CGRect(x: 480, y: 1050, width: 780, height: 40), 0.10), (CGRect(x: 40, y: 6, width: 500, height: 16), 0.03),
+            (CGRect(x: 1400, y: 6, width: 300, height: 16), 0.02)]
         var at = CGPoint(x: 800, y: 500), time = 9.0 * 3600
         let rest = 8.0 * 3600 / Double(moves)
         for _ in 0..<moves {

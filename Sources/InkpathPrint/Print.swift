@@ -43,6 +43,7 @@ public struct Print: Sendable {
         context.fill(page)
         context.saveGState()
         context.setBlendMode(.multiply)
+        context.draw(Self.grain, in: CGRect(x: 0, y: 0, width: 300, height: 300), byTiling: true)
         context.setLineCap(.butt)
         context.setLineJoin(.round)
         for mark in marks where mark.time <= time {
@@ -60,6 +61,21 @@ public struct Print: Sendable {
         caption(captions.left, isRight: false, in: context)
         caption(captions.right, isRight: true, in: context)
     }
+
+    /// The faint tooth of paper, made once. It repeats without a seam.
+    private static let grain: CGImage = {
+        let side = 600
+        var random = Noise(seed: 1), values = (0..<side * side).map { _ in random.next(in: -1...1) }
+        // Two sizes of grain: fine, and a softer one from averaging neighbours.
+        var soft = values
+        for step in [1, side, 2, 2 * side, 3, 3 * side] {
+            soft = soft.indices.map { (soft[$0] + soft[($0 + step) % soft.count]) / 1.42 }
+        }
+        values = zip(values, soft).map { $0 * 0.35 + $1 * 0.65 }
+        let pixels = values.map { UInt8(min(max(250 + $0 * 4.5, 0), 255)) }
+        return CGImage(width: side, height: side, bitsPerComponent: 8, bitsPerPixel: 8, bytesPerRow: side, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: [],
+                       provider: CGDataProvider(data: Data(pixels) as CFData)!, decode: nil, shouldInterpolate: true, intent: .defaultIntent)!
+    }()
 
     private func caption(_ text: String, isRight: Bool, in context: CGContext) {
         let base = NSFont.systemFont(ofSize: 19, weight: .regular)
