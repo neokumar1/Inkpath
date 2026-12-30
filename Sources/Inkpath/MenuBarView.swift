@@ -21,12 +21,14 @@ struct MenuBarView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage(Setting.style) private var style = Style.ink
     @AppStorage(Setting.units) private var units = Units.system
+    /// Today is drawn as it was when this opened, not again every few seconds.
+    @State private var revision = 0
 
     var body: some View {
         @Bindable var journal = journal
         VStack(alignment: .leading, spacing: 14) {
             Button(action: open) {
-                Thumbnail(name: journal.today, revision: journal.revision, style: style, units: units)
+                Thumbnail(name: journal.today, revision: revision, style: style, units: units)
                     .clipShape(.rect(cornerRadius: 6))
                     .shadow(color: .black.opacity(0.18), radius: 5, y: 2)
             }
@@ -68,7 +70,16 @@ struct MenuBarView: View {
         }
         .padding(16)
         .frame(width: 300)
-        .onAppear { journal.flush() }
+        // The panel asks for the smallest height, and pictures would give theirs up.
+        .fixedSize(horizontal: false, vertical: true)
+        // SwiftUI may keep this view after it closes, so appearing isn't enough.
+        .onAppear(perform: refresh)
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in refresh() }
+    }
+
+    private func refresh() {
+        journal.flush()
+        revision = journal.revision
     }
 
     private func open() {

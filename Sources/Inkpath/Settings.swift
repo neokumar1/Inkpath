@@ -77,6 +77,8 @@ struct SettingsView: View {
         guard wanted != (SMAppService.mainApp.status == .enabled) else { return }
         attempt { try wanted ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister() }
         opensAtLogin = SMAppService.mainApp.status == .enabled
+        // Someone turned it off in System Settings before, and only they can turn it on again there.
+        if wanted, SMAppService.mainApp.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
     }
 
     private func attempt(_ action: () throws -> Void) {

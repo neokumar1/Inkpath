@@ -5,7 +5,7 @@ import SwiftUI
 /// A small picture of a day.
 struct Thumbnail: View {
     let name: String
-    /// Changes when the day does.
+    /// Changes when the day does. 0 for a day that's over.
     var revision = 0
     let style: Style
     let units: Units
@@ -45,6 +45,8 @@ actor ThumbnailMaker {
         if let image = made[key] { return image }
         guard !Task.isCancelled, let day = try? store.day(name), let sheet = day.sheets.first, sheet.length > 0,
               let image = Print(day: day, sheet: sheet, style: style, units: units).image(scale: 0.6) else { return nil }
+        // Today looks different next time.
+        guard revision == 0 else { return image }
         made[key] = image
         order.append(key)
         if order.count > 60 { made[order.removeFirst()] = nil }

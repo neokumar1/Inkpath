@@ -30,19 +30,22 @@ public struct Day: Sendable {
 
     public init(date: Date, entries: [Entry]) {
         self.date = date
-        var displays: [UInt8: Display] = [:], places: [UUID: Int] = [:], sheets: [Sheet] = []
+        var displays: [UInt8: Display] = [:], places: [UInt8: Int] = [:], sheets: [Sheet] = []
         var current: Int?
         func sheet(_ index: UInt8) -> (Int, Display)? {
             guard let display = displays[index] else { return nil }
-            if let place = places[display.id] { return (place, display) }
-            places[display.id] = sheets.count
-            sheets.append(Sheet(display: display))
-            return (sheets.count - 1, display)
+            if let place = places[index] { return (place, display) }
+            // Another resolution stays on the same sheet. A display that was turned needs one of its own.
+            let shape = display.height / display.width
+            let place = sheets.firstIndex { $0.display.id == display.id && abs($0.display.height / $0.display.width - shape) < 0.05 } ?? sheets.count
+            if place == sheets.count { sheets.append(Sheet(display: display)) }
+            places[index] = place
+            return (place, display)
         }
         for entry in entries {
             switch entry {
             case .display(let index, let display):
-                displays[index] = display
+                (displays[index], places[index]) = (display, nil)
             case .move(let time, let index, let x, let y):
                 guard let (place, display) = sheet(index) else { continue }
                 let sample = Sample(time: Double(time) / 1000, x: x / display.width, y: y / display.width)

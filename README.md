@@ -20,7 +20,7 @@ There are three styles, and you can switch any day between them.
 
 | Ink on paper | Night lights | Contour map |
 |---|---|---|
-| <img src="docs/pictures/ink.jpg" alt="Blue-black lines and red dots on cream paper."> | <img src="docs/pictures/night.jpg" alt="Glowing lines on a dark blue night, yellow in the morning and violet in the evening."> | <img src="docs/pictures/contour.jpg" alt="A hiking map in greens and browns. The places the pointer visited most are the hills."> |
+| <img src="docs/pictures/ink.jpg" alt="Blue-black lines and red dots on cream paper."> | <img src="docs/pictures/night.jpg" alt="Glowing lines on a dark blue night, gold in the morning, blue at noon and rose in the evening."> | <img src="docs/pictures/contour.jpg" alt="A hiking map in greens and browns. The places the pointer visited most are the hills."> |
 | Slow is dark, fast is thin | The colour follows the time of day | The places you visit most become hills |
 
 <img src="docs/pictures/window-gallery.jpg" width="900" alt="The gallery in dark mode: nine days in Night lights, three in a row.">

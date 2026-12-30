@@ -10,7 +10,7 @@ struct MainView: View {
     @State private var picked: String?
     @State private var showsGallery = false
     @State private var showsExample = false
-    @State private var display: UUID?
+    @State private var display: Display?
     @State private var model = PrintModel()
 
     private var name: String { picked ?? journal.today }
@@ -92,7 +92,7 @@ struct PrintView: View {
     let name: String
     let isToday: Bool
     @Binding var showsExample: Bool
-    @Binding var display: UUID?
+    @Binding var display: Display?
     @Environment(Journal.self) private var journal
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @AppStorage(Setting.style) private var style = Style.ink
@@ -100,7 +100,7 @@ struct PrintView: View {
     /// Today's drawing grows while you watch, but not at every step.
     @State private var beat = 0
 
-    private struct Request: Equatable { var name: String, style: Style, units: Units, display: UUID?, beat: Int, example: Bool }
+    private struct Request: Equatable { var name: String, style: Style, units: Units, display: Display?, beat: Int, example: Bool }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -120,14 +120,21 @@ struct PrintView: View {
             await model.load(name, from: showsExample ? Example.store : journal.store, style: style, units: units, display: display)
         }
         .task(id: isToday) {
+            var drawn = journal.revision
             while isToday, !Task.isCancelled {
-                let before = journal.revision
-                try? await Task.sleep(for: .seconds(8))
+                // A long day takes a second to draw, so it grows less often.
+                try? await Task.sleep(for: max(.seconds(8), model.effort * 40))
+                guard isVisible, !model.isPlaying, model.progress >= 1 else { continue }
                 journal.flush()
-                if journal.revision != before, !model.isPlaying, model.progress >= 1 { beat += 1 }
+                if journal.revision != drawn { drawn = journal.revision; beat += 1 }
             }
         }
         .onChange(of: name) { showsExample = false; model.stop() }
+    }
+
+    /// Nobody sees it grow behind another window.
+    private var isVisible: Bool {
+        NSApp.windows.first { $0.identifier?.rawValue.hasPrefix("main") == true }?.occlusionState.contains(.visible) != false
     }
 
     @ViewBuilder private var picture: some View {
@@ -166,9 +173,9 @@ struct PrintView: View {
                 Text(clock ?? "Whole day").monospacedDigit().foregroundStyle(.secondary).frame(width: 76, alignment: .trailing)
             }
             if model.displays.count > 1 {
-                Picker("Display", selection: Binding { display ?? model.displays[0].id } set: { display = $0 }) {
-                    ForEach(Array(model.displays.enumerated()), id: \.element.id) { index, display in
-                        Text(PointerSource.name(of: display) ?? "Display \(index + 1)").tag(display.id)
+                Picker("Display", selection: Binding { display ?? model.displays[0] } set: { display = $0 }) {
+                    ForEach(Array(model.displays.enumerated()), id: \.element) { index, display in
+                        Text(PointerSource.name(of: display) ?? "Display \(index + 1)").tag(display)
                     }
                 }
                 .labelsHidden().fixedSize().help("Which display to show")

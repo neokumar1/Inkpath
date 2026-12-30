@@ -98,3 +98,35 @@ private func day(_ entries: [Entry]) -> Day { Day(date: .now, entries: entries) 
     let late = try Date("2026-12-31T07:30:00Z", strategy: .iso8601)
     #expect(DayStore.name(of: late, timeZone: zone) == "2026-12-30")
 }
+
+@Test func aSaveThatFailsHalfwayLeavesNothingBehind() throws {
+    let store = DayStore(folder: .temporaryDirectory.appending(path: "Inkpath tests \(UUID().uuidString)"))
+    defer { try? FileManager.default.removeItem(at: store.folder) }
+    let first = [Entry.lift(time: 1)], long = (0..<100_000).map { Entry.lift(time: UInt32($0)) }
+    try store.append(first, to: "2026-12-28")
+    // No file may grow past this, so writing stops halfway, as on a full disk.
+    var before = rlimit()
+    getrlimit(RLIMIT_FSIZE, &before)
+    let signal = signal(SIGXFSZ, SIG_IGN)
+    var low = rlimit(rlim_cur: 200_000, rlim_max: before.rlim_max)
+    setrlimit(RLIMIT_FSIZE, &low)
+    #expect(throws: (any Error).self) { try store.append(long, to: "2026-12-28") }
+    setrlimit(RLIMIT_FSIZE, &before)
+    Darwin.signal(SIGXFSZ, signal)
+    #expect(try store.entries("2026-12-28") == first)
+    try store.append(long, to: "2026-12-28")
+    #expect(try store.entries("2026-12-28") == first + long)
+}
+
+@Test func aTurnedDisplayGetsItsOwnSheet() {
+    let id = UUID()
+    let lying = Display(id: id, width: 1920, height: 1080, physicalWidth: 600), finer = Display(id: id, width: 2560, height: 1440, physicalWidth: 600)
+    let standing = Display(id: id, width: 1080, height: 1920, physicalWidth: 340)
+    let day = Day(date: .now, entries: [
+        .display(index: 0, lying), .move(time: 0, display: 0, x: 0, y: 0), .move(time: 1, display: 0, x: 1900, y: 1000),
+        .display(index: 1, finer), .move(time: 2, display: 1, x: 0, y: 0), .move(time: 3, display: 1, x: 2500, y: 1400),
+        .display(index: 2, standing), .move(time: 4, display: 2, x: 0, y: 0), .move(time: 5, display: 2, x: 500, y: 1900),
+    ])
+    #expect(day.sheets.count == 2)
+    for sheet in day.sheets { #expect(sheet.strokes.joined().allSatisfy { $0.y <= sheet.display.height / sheet.display.width }) }
+}

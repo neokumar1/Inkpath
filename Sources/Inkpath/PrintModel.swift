@@ -18,6 +18,8 @@ final class PrintModel {
     /// From 0 to 1.
     private(set) var progress = 1.0
 
+    /// How long the newest print took to draw.
+    @ObservationIgnored private(set) var effort = Duration.zero
     @ObservationIgnored private var replay: Replay?
     @ObservationIgnored private var player: Task<Void, Never>?
     @ObservationIgnored private var wanted: Double?
@@ -25,22 +27,24 @@ final class PrintModel {
     static let length = 12.0
 
     /// `display` is the one to show, or nil for the one used most.
-    func load(_ name: String, from store: DayStore, style: Style, units: Units, display: UUID?) async {
-        let result = await Task.detached { () -> Result<(Day, Print?, Replay?, CGImage?), any Error> in
+    func load(_ name: String, from store: DayStore, style: Style, units: Units, display: Display?) async {
+        let begin = ContinuousClock.now
+        let result = await Task.detached { () -> Result<(Day, Print?, Replay?), any Error> in
             Result {
                 guard let day = try store.day(name) else { throw CocoaError(.fileReadCorruptFile) }
-                guard let sheet = day.sheets.first(where: { $0.display.id == display }) ?? day.sheets.first, sheet.length > 0 else { return (day, nil, nil, nil) }
+                guard let sheet = day.sheets.first(where: { $0.display == display }) ?? day.sheets.first, sheet.length > 0 else { return (day, nil, nil) }
                 let page = Print(day: day, sheet: sheet, style: style, units: units)
-                return (day, page, Replay(page), nil)
+                return (day, page, Replay(page))
             }
         }.value
         guard !Task.isCancelled else { return }
         switch result {
         case .failure(let error):
             show(.failed(error.localizedDescription))
-        case .success(let (day, page, replay, _)):
+        case .success(let (day, page, replay)):
             guard let page, let replay else { return show(day.millimeters > 0 || day.clicks > 0 ? .numbers(day) : .empty) }
             let finished = await replay.image(at: 1)
+            effort = ContinuousClock.now - begin
             // A replay that's running keeps going with what it has.
             guard !Task.isCancelled, !isPlaying else { return }
             (self.page, self.replay, displays, progress, time) = (page, replay, day.sheets.map(\.display), 1, nil)

@@ -49,8 +49,14 @@ public struct DayStore: Sendable {
         for entry in entries { entry.write(to: &data) }
         let handle = try FileHandle(forWritingTo: url)
         defer { try? handle.close() }
-        try handle.seekToEnd()
-        try handle.write(contentsOf: data)
+        let end = try handle.seekToEnd()
+        do {
+            try handle.write(contentsOf: data)
+        } catch {
+            // A full disk may have taken half of it, and the next try writes everything again.
+            try? handle.truncate(atOffset: end)
+            throw error
+        }
     }
 
     /// Cuts off a half-written entry at the end, so that new ones can be read again. Called before the

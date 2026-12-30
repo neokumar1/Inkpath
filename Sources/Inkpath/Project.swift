@@ -9,5 +9,4 @@ enum Project {
     static let newestRelease = URL(string: "https://api.github.com/repos/\(owner)/\(repository)/releases/latest")!
 
     static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
-    static let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0"
 }

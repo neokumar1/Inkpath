@@ -24,7 +24,7 @@ struct Version: Comparable, CustomStringConvertible, Sendable {
 }
 
 /// Asks GitHub for the number of the newest version. This is the only time Inkpath uses the
-/// internet, and it happens only when someone asks for it or turns it on in Settings.
+/// internet, and it happens only when someone asks for it.
 @MainActor @Observable
 final class UpdateChecker {
     enum State: Equatable { case unknown, checking, current, available(Version), failed }
@@ -35,16 +35,9 @@ final class UpdateChecker {
     @ObservationIgnored private let installed: Version?
     @ObservationIgnored private let fetch: Fetch
 
-    var newer: Version? { if case .available(let version) = state { version } else { nil } }
-
     init(installed: String = Project.version, fetch: @escaping Fetch = UpdateChecker.ask) {
         self.installed = Version(installed)
         self.fetch = fetch
-    }
-
-    /// What another copy of Inkpath found.
-    func resume(_ version: String?) {
-        if let version = version.flatMap(Version.init), let installed, version > installed { state = .available(version) }
     }
 
     func check() async {
