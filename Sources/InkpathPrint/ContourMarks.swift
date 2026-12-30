@@ -3,13 +3,14 @@ import Foundation
 import InkpathCore
 
 /// The places the pointer visited most rise into hills, drawn as a map would.
-func contourMarks(for sheet: Day.Sheet, in frame: CGRect) -> [Mark] {
+func contourMarks(for sheet: Day.Sheet, in frame: CGRect, isDark: Bool) -> [Mark] {
     let ground = Ground(sheet), levels = 15
     let cell = frame.width / Double(Ground.columns)
     func place(_ point: CGPoint) -> CGPoint {
         CGPoint(x: frame.minX + (point.x - Double(Ground.edge) + 0.5) * cell, y: frame.minY + (point.y - Double(Ground.edge) + 0.5) * cell)
     }
-    let line = Ink(0x8A5A34), low = Ink(0x9DB88A), high = Ink(0xD08A56)
+    let line = isDark ? Ink(0xD9B98C) : Ink(0x8A5A34)
+    let low = isDark ? Ink(0x2F5A4C) : Ink(0x9DB88A), high = isDark ? Ink(0x8A5A2E) : Ink(0xD08A56)
     return (0..<levels).flatMap { level -> [Mark] in
         let share = Double(level) / Double(levels - 1), isIndex = level % 5 == 0
         var tint = low

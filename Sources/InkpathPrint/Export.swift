@@ -56,7 +56,7 @@ extension Print {
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
             "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 \(number(size.width)) \(number(size.height))\">",
             "<title>\(escape(captions.left))</title>",
-            "<rect width=\"100%\" height=\"100%\" fill=\"\(style.paper.hex)\"/>",
+            "<rect width=\"100%\" height=\"100%\" fill=\"\(style.paper(isDark: isDark).hex)\"/>",
             "<g fill=\"none\" stroke-linejoin=\"round\">",
         ]
         for mark in marks {
@@ -73,7 +73,7 @@ extension Print {
                 lines.append("<circle cx=\"\(number(center.x))\" cy=\"\(number(center.y))\" r=\"\(number(radius))\" fill=\"\(color)\" fill-opacity=\"\(alpha)\"/>")
             }
         }
-        let text = "font-family=\"New York, Georgia, serif\" font-size=\"19\" fill=\"\(style.caption.hex)\" fill-opacity=\"\(number(style.caption.alpha))\""
+        let text = "font-family=\"New York, Georgia, serif\" font-size=\"19\" fill=\"\(style.caption(isDark: isDark).hex)\" fill-opacity=\"\(number(style.caption(isDark: isDark).alpha))\""
         lines += [
             "</g>",
             "<text x=\"\(number(Self.margin))\" y=\"\(number(size.height - 54))\" \(text)>\(escape(captions.left))</text>",

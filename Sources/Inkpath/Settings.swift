@@ -4,12 +4,31 @@ import SwiftUI
 
 /// The names under which choices are kept.
 enum Setting {
-    static let style = "style", units = "units", showsDistance = "showsDistance"
+    static let style = "style", units = "units", showsDistance = "showsDistance", appearance = "appearance"
+}
+
+/// Light or dark, for the windows and for the paper.
+enum Appearance: String, CaseIterable {
+    case system, light, dark
+
+    var name: String {
+        switch self {
+        case .system: "Same as this Mac"
+        case .light: "Light"
+        case .dark: "Dark"
+        }
+    }
+
+    /// Nothing set means macOS decides, and that includes its own Auto.
+    func apply() { NSApp.appearance = self == .system ? nil : NSAppearance(named: self == .dark ? .darkAqua : .aqua) }
+
+    static func applySaved() { (UserDefaults.standard.string(forKey: Setting.appearance).flatMap(Self.init) ?? .system).apply() }
 }
 
 struct SettingsView: View {
     @Environment(Journal.self) private var journal
     @AppStorage(Setting.units) private var units = Units.system
+    @AppStorage(Setting.appearance) private var appearance = Appearance.system
     @AppStorage(Setting.showsDistance) private var showsDistance = false
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
     @State private var isDeleting = false
@@ -23,6 +42,8 @@ struct SettingsView: View {
                 Toggle("Open at login", isOn: $opensAtLogin)
                     .onChange(of: opensAtLogin) { _, wanted in setLogin(wanted) }
                 Toggle("Show today's distance in the menu bar", isOn: $showsDistance)
+                Picker("Appearance", selection: $appearance) { ForEach(Appearance.allCases, id: \.self) { Text($0.name) } }
+                    .onChange(of: appearance) { appearance.apply() }
                 Picker("Units", selection: $units) {
                     Text("Same as this Mac").tag(Units.system)
                     Text("Meters and kilometers").tag(Units.metric)

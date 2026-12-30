@@ -3,8 +3,8 @@ import Foundation
 import InkpathCore
 
 /// Thin where the pointer was fast, thick where it was slow, a blot where it rested, and a red dot for every click.
-func inkMarks(for sheet: Day.Sheet, in frame: CGRect) -> [Mark] {
-    let ink = Ink(0x1F2A44), red = Ink(0xE0452C)
+func inkMarks(for sheet: Day.Sheet, in frame: CGRect, isDark: Bool) -> [Mark] {
+    let ink = isDark ? Ink(0xEDE6D8) : Ink(0x1F2A44), red = isDark ? Ink(0xF0361A) : Ink(0xE0452C)
     let trace = Trace(sheet, in: frame), fineness = trace.fineness
     let boldness = 0.25 + 0.75 * fineness, strength = 0.8 * (0.06 + 0.94 * fineness)
 

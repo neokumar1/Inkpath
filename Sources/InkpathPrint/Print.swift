@@ -10,19 +10,30 @@ public struct Print: Sendable {
     static let margin = 92.0
 
     public let style: Style
+    /// Whether it's on dark paper. Night lights always is.
+    public let isDark: Bool
     public let size: CGSize
     /// In the order they were made.
     public let marks: [Mark]
-    public let captions: (left: String, right: String)
+    public private(set) var captions: (left: String, right: String)
+    private let day: Day, sheet: Day.Sheet
 
-    public init(day: Day, sheet: Day.Sheet, style: Style, units: Units = .system, locale: Locale = .current, timeZone: TimeZone = .current) {
-        self.style = style
+    public init(day: Day, sheet: Day.Sheet, style: Style, isDark: Bool = false, units: Units = .system, locale: Locale = .current, timeZone: TimeZone = .current) {
+        (self.style, self.isDark, self.day, self.sheet) = (style, isDark, day, sheet)
         let inner = Self.width - 2 * Self.margin
         let frame = CGRect(x: Self.margin, y: Self.margin, width: inner, height: inner * sheet.display.height / sheet.display.width)
         size = CGSize(width: Self.width, height: (frame.maxY + 126).rounded())
         // Marks made at the same moment keep their order, so a day always gives the same print.
-        marks = style.marks(for: sheet, in: frame).enumerated().sorted { ($0.element.time, $0.offset) < ($1.element.time, $1.offset) }.map(\.element)
+        marks = style.marks(for: sheet, in: frame, isDark: isDark).enumerated().sorted { ($0.element.time, $0.offset) < ($1.element.time, $1.offset) }.map(\.element)
         captions = (Self.title(day.date, locale: locale, timeZone: timeZone), Self.numbers(day, units: units, locale: locale))
+    }
+
+    /// The same print on the other paper.
+    public func on(isDark: Bool) -> Print {
+        guard isDark != self.isDark else { return self }
+        var other = Print(day: day, sheet: sheet, style: style, isDark: isDark)
+        other.captions = captions
+        return other
     }
 
     public static func title(_ date: Date, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
@@ -47,7 +58,7 @@ public struct Print: Sendable {
     }
 
     private func drawPaperAndCaption(in context: CGContext) {
-        context.setFillColor(style.paper.cgColor)
+        context.setFillColor(style.paper(isDark: isDark).cgColor)
         context.fill(CGRect(origin: .zero, size: size))
         context.saveGState()
         context.setBlendMode(.multiply)
@@ -70,7 +81,7 @@ public struct Print: Sendable {
 
     private func drawMarks(_ range: Range<Int>, in context: CGContext) {
         context.saveGState()
-        context.setBlendMode(style.blend)
+        context.setBlendMode(style.blend(isDark: isDark))
         context.setLineJoin(.round)
         for mark in marks[range] {
             context.addPath(mark.path)
@@ -105,7 +116,7 @@ public struct Print: Sendable {
         let base = NSFont.systemFont(ofSize: 19, weight: .regular)
         let font = base.fontDescriptor.withDesign(.serif).flatMap { NSFont(descriptor: $0, size: 19) } ?? base
         let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [
-            .font: font, NSAttributedString.Key(kCTForegroundColorAttributeName as String): style.caption.cgColor]))
+            .font: font, NSAttributedString.Key(kCTForegroundColorAttributeName as String): style.caption(isDark: isDark).cgColor]))
         let width = CTLineGetTypographicBounds(line, nil, nil, nil)
         context.saveGState()
         // Text is drawn upwards, and the page counts down.

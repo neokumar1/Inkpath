@@ -1,5 +1,6 @@
 // Developer tool.
-//   InkpathRender looks <folder>   draws made-up days in every style
+//   InkpathRender looks <folder>   draws made-up days in every style, on light paper
+//   InkpathRender dark <folder>    the same on dark paper
 //   InkpathRender icon <folder>    draws the app icon in every size (scripts/icon.sh)
 //   InkpathRender replay <folder>  draws a made-up day being drawn, picture by picture (scripts/pictures.sh)
 //   InkpathRender days <folder>    writes made-up days as Inkpath would, to try the app with
@@ -11,7 +12,7 @@ import InkpathPrint
 import UniformTypeIdentifiers
 
 let arguments = CommandLine.arguments
-guard arguments.count == 3 else { fatalError("InkpathRender looks|icon|replay|days <folder>") }
+guard arguments.count == 3 else { fatalError("InkpathRender looks|dark|stamps|icon|replay|days <folder>") }
 let folder = URL(fileURLWithPath: arguments[2])
 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
 
@@ -22,14 +23,14 @@ func save(_ image: CGImage?, _ name: String) {
 }
 
 switch arguments[1] {
-case "looks":
+case "looks", "dark":
     let days = [("quiet", 350), ("normal", 2200), ("busy", 9000)].map { ($0.0, SampleDay.make(moves: $0.1)) }
     let scale = 0.75, gap = 36.0
     var wall: CGContext?
     for (row, style) in Style.allCases.enumerated() {
         for (column, day) in days.enumerated() {
             let start = ContinuousClock.now
-            let page = Print(day: day.1, sheet: day.1.sheets[0], style: style)
+            let page = Print(day: day.1, sheet: day.1.sheets[0], style: style, isDark: arguments[1] == "dark")
             let made = ContinuousClock.now, image = page.image()!
             print(style.rawValue, day.0, "\(page.marks.count) marks, made in \(made - start), drawn in \(ContinuousClock.now - made)")
             save(image, "\(style.rawValue)-\(day.0).png")
@@ -37,7 +38,7 @@ case "looks":
             if wall == nil {
                 wall = CGContext(data: nil, width: Int(3 * cell.width + 4 * gap), height: Int(3 * cell.height + 4 * gap), bitsPerComponent: 8, bytesPerRow: 0,
                                  space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-                wall?.setFillColor(CGColor(gray: 0.72, alpha: 1))
+                wall?.setFillColor(CGColor(gray: arguments[1] == "dark" ? 0.2 : 0.72, alpha: 1))
                 wall?.fill(CGRect(x: 0, y: 0, width: 9999, height: 9999))
                 wall?.interpolationQuality = .high
             }
@@ -50,6 +51,8 @@ case "icon":
         save(icon(size: side), "icon_\(side)x\(side).png")
         save(icon(size: side * 2), "icon_\(side)x\(side)@2x.png")
     }
+case "stamps":
+    save(Stamp.sheet(Stamp.samples(), columns: 3, scale: 2, background: Ink(0xDDD8CE)), "stamps.png")
 case "replay":
     let day = SampleDay.make(moves: 1300)
     guard let replay = Replay(Print(day: day, sheet: day.sheets[0], style: .ink), scale: 1) else { fatalError("Can't draw") }
@@ -63,5 +66,5 @@ case "days":
     }
     print("Wrote \(store.days().count) days")
 default:
-    fatalError("InkpathRender looks|icon|replay|days <folder>")
+    fatalError("InkpathRender looks|dark|stamps|icon|replay|days <folder>")
 }

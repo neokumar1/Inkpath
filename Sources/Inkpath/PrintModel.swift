@@ -27,13 +27,13 @@ final class PrintModel {
     static let length = 12.0
 
     /// `display` is the one to show, or nil for the one used most.
-    func load(_ name: String, from store: DayStore, style: Style, units: Units, display: Display?) async {
+    func load(_ name: String, from store: DayStore, style: Style, isDark: Bool, units: Units, display: Display?) async {
         let begin = ContinuousClock.now
         let result = await Task.detached { () -> Result<(Day, Print?, Replay?), any Error> in
             Result {
                 guard let day = try store.day(name) else { throw CocoaError(.fileReadCorruptFile) }
                 guard let sheet = day.sheets.first(where: { $0.display == display }) ?? day.sheets.first, sheet.length > 0 else { return (day, nil, nil) }
-                let page = Print(day: day, sheet: sheet, style: style, units: units)
+                let page = Print(day: day, sheet: sheet, style: style, isDark: isDark, units: units)
                 return (day, page, Replay(page))
             }
         }.value

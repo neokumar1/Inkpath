@@ -37,6 +37,15 @@ private func page(_ style: Style) -> Print { Print(day: day, sheet: day.sheets[0
     #expect(parser.parse(), "\(String(describing: parser.parserError))")
 }
 
+@Test(arguments: [Style.ink, .contour]) func theOtherPaperChangesOnlyTheColors(_ style: Style) throws {
+    let light = page(style), dark = light.on(isDark: true)
+    #expect(dark.captions == light.captions && dark.marks.count == light.marks.count)
+    #expect(try pixels(dark.image(scale: 0.5)) != pixels(light.image(scale: 0.5)))
+    #expect(try dark.on(isDark: false).data(as: .svg) == light.data(as: .svg))
+    let svg = String(decoding: try dark.data(as: .svg), as: UTF8.self)
+    #expect(svg.contains(style.paper(isDark: true).hex) && !svg.contains(style.paper(isDark: false).hex))
+}
+
 @Test func pdfHasOnePage() throws {
     let data = try page(.ink).data(as: .pdf)
     let document = try #require(CGDataProvider(data: data as CFData).flatMap { CGPDFDocument($0) })

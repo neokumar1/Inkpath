@@ -74,7 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 while !other.isTerminated, .now < limit { RunLoop.current.run(until: .now + 0.05) }
             }
         }
-        if ProcessInfo.processInfo.environment["INKPATH_LOOK"] == "dark" { NSApp.appearance = NSAppearance(named: .darkAqua) }
+        Appearance.applySaved()
         journal.start()
     }
 

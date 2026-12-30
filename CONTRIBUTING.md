@@ -8,7 +8,7 @@ make test     # builds and runs every test
 make looks    # draws quiet, normal and busy days in every style to build/looks
 ```
 
-The copy from `make try` has its own settings and keeps its days in `build/days`, away from yours. It does follow your real pointer, so look at a picture of today before you share it. Set `INKPATH_LOOK=dark` to see it in dark mode.
+The copy from `make try` has its own settings and keeps its days in `build/days`, away from yours. It does follow your real pointer, so look at a picture of today before you share it. Check your change in light and dark: **Settings > Appearance**.
 
 ## Where things are
 

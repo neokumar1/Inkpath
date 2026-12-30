@@ -10,10 +10,11 @@ struct Thumbnail: View {
     let style: Style
     let units: Units
     @Environment(Journal.self) private var journal
+    @Environment(\.colorScheme) private var colorScheme
     @State private var image: CGImage?
     @State private var isEmpty = false
 
-    private struct Request: Equatable { var name: String, revision: Int, style: Style, units: Units }
+    private struct Request: Equatable { var name: String, revision: Int, style: Style, isDark: Bool, units: Units }
 
     var body: some View {
         ZStack {
@@ -24,11 +25,11 @@ struct Thumbnail: View {
                 if isEmpty { Text(journal.keepsDrawings ? "Nothing drawn yet" : "Numbers only").font(.callout).foregroundStyle(.secondary) }
             }
         }
-        .task(id: Request(name: name, revision: revision, style: style, units: units)) {
+        .task(id: Request(name: name, revision: revision, style: style, isDark: colorScheme == .dark, units: units)) {
             // Scrolling past quickly shouldn't draw every day on the way.
             if image == nil { try? await Task.sleep(for: .milliseconds(60)) }
             guard !Task.isCancelled else { return }
-            let made = await ThumbnailMaker.shared.image(of: name, in: journal.store, revision: revision, style: style, units: units)
+            let made = await ThumbnailMaker.shared.image(of: name, in: journal.store, revision: revision, style: style, isDark: colorScheme == .dark, units: units)
             guard !Task.isCancelled else { return }
             withAnimation(.easeOut(duration: 0.2)) { image = made; isEmpty = made == nil }
         }
@@ -40,11 +41,11 @@ actor ThumbnailMaker {
     static let shared = ThumbnailMaker()
     private var made: [String: CGImage] = [:], order: [String] = []
 
-    func image(of name: String, in store: DayStore, revision: Int, style: Style, units: Units) -> CGImage? {
-        let key = "\(name) \(revision) \(style.rawValue) \(units.rawValue)"
+    func image(of name: String, in store: DayStore, revision: Int, style: Style, isDark: Bool, units: Units) -> CGImage? {
+        let key = "\(name) \(revision) \(style.rawValue) \(isDark) \(units.rawValue)"
         if let image = made[key] { return image }
         guard !Task.isCancelled, let day = try? store.day(name), let sheet = day.sheets.first, sheet.length > 0,
-              let image = Print(day: day, sheet: sheet, style: style, units: units).image(scale: 0.6) else { return nil }
+              let image = Print(day: day, sheet: sheet, style: style, isDark: isDark, units: units).image(scale: 0.6) else { return nil }
         // Today looks different next time.
         guard revision == 0 else { return image }
         made[key] = image

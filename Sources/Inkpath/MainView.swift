@@ -28,7 +28,7 @@ struct MainView: View {
             }
         }
         .frame(minWidth: 640, minHeight: 520)
-        .background(Color("Wall", light: 0xE4E1DB, dark: 0x1A1A1D))
+        .background(Color("Wall", light: 0xE4E1DB, dark: 0x111112))
         .navigationTitle(showsGallery ? "Gallery" : showsExample ? "Example" : isToday ? "Today" : title(name))
         .toolbar { toolbar }
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
@@ -97,10 +97,15 @@ struct PrintView: View {
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @AppStorage(Setting.style) private var style = Style.ink
     @AppStorage(Setting.units) private var units = Units.system
+    @Environment(\.colorScheme) private var colorScheme
     /// Today's drawing grows while you watch, but not at every step.
     @State private var beat = 0
 
-    private struct Request: Equatable { var name: String, style: Style, units: Units, display: Display?, beat: Int, example: Bool }
+    private struct Request: Equatable { var name: String, style: Style, isDark: Bool, units: Units, display: Display?, beat: Int, example: Bool }
+
+    private var request: Request {
+        Request(name: name, style: style, isDark: colorScheme == .dark, units: units, display: display, beat: isToday ? beat : 0, example: showsExample)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -116,8 +121,8 @@ struct PrintView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             if case .print = model.content { controls }
         }
-        .task(id: Request(name: name, style: style, units: units, display: display, beat: isToday ? beat : 0, example: showsExample)) {
-            await model.load(name, from: showsExample ? Example.store : journal.store, style: style, units: units, display: display)
+        .task(id: request) {
+            await model.load(name, from: showsExample ? Example.store : journal.store, style: style, isDark: colorScheme == .dark, units: units, display: display)
         }
         .task(id: isToday) {
             var drawn = journal.revision
@@ -129,7 +134,9 @@ struct PrintView: View {
                 if journal.revision != drawn { drawn = journal.revision; beat += 1 }
             }
         }
-        .onChange(of: name) { showsExample = false; model.stop() }
+        .onChange(of: name) { showsExample = false }
+        // A running replay waits out new lines, but not another day, style or paper.
+        .onChange(of: request) { old, new in if old.beat == new.beat { model.stop() } }
     }
 
     /// Nobody sees it grow behind another window.
