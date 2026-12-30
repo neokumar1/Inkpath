@@ -1,6 +1,6 @@
 # Inkpath
 
-Inkpath draws your day. It follows your pointer from the menu bar and turns each day into one print: thin lines where you moved fast, darker ones where you slowed down, a red dot for every click and a blot of ink where you stopped to think.
+Inkpath draws your day. It follows your pointer from the menu bar and turns each day into one print: thin lines where you moved fast, darker ones where you slowed down, a red dot for every click and a blot of ink where you stopped to think. And because your pointer gets around, it brings back stamps.
 
 **[Download Inkpath](https://github.com/neokumar1/Inkpath/releases/latest)** for Macs with Apple silicon and macOS 26 or later. It's free and open source. macOS will warn you the first time you open it: [here's why, and what to do](#install).
 
@@ -15,15 +15,37 @@ The pictures on this page are made-up days, because a real one would show you mi
 - **The gallery** keeps every day.
 - **Export** a PNG that's sharp at 12 inches wide, a PDF, or an SVG that a pen plotter can draw.
 - **The numbers** are in the caption: how far your pointer travelled, measured with the real size of your display, and how often you clicked.
+- **Light or dark paper**, the same as your Mac or always the one you like.
 
 There are three styles, and you can switch any day between them.
 
 | Ink on paper | Night lights | Contour map |
 |---|---|---|
-| <img src="docs/pictures/ink.jpg" alt="Blue-black lines and red dots on cream paper."> | <img src="docs/pictures/night.jpg" alt="Glowing lines on a dark blue night, gold in the morning, blue at noon and rose in the evening."> | <img src="docs/pictures/contour.jpg" alt="A hiking map in greens and browns. The places the pointer visited most are the hills."> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/pictures/ink-dark.jpg"><img src="docs/pictures/ink.jpg" alt="Thin lines and red dots on a sheet of paper."></picture> | <img src="docs/pictures/night.jpg" alt="Glowing lines on a dark blue night, gold in the morning, blue at noon and rose in the evening."> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/pictures/contour-dark.jpg"><img src="docs/pictures/contour.jpg" alt="A hiking map. The places the pointer visited most are the hills."></picture> |
 | Slow is dark, fast is thin | The colour follows the time of day | The places you visit most become hills |
 
 <img src="docs/pictures/window-gallery.jpg" width="900" alt="The gallery in dark mode: nine days in Night lights, three in a row.">
+
+## Stamps
+
+<img src="docs/pictures/stamp.gif" width="420" align="right" alt="Fine lines engrave the Eiffel Tower on a blank stamp. It gets its colour, tears off along the perforations and is postmarked.">
+
+There are 47 to earn, and each one engraves itself when you open Inkpath.
+
+- **Climb.** However far your pointer moves, that's how high you are. A giraffe takes minutes, the Eiffel Tower a couple of days, the edge of space a year or two.
+- **Dive.** However far you scroll, that's how deep you are, from a diving pool to the Challenger Deep.
+- **Walk.** What if every click were a step of 0.7 m? A thousand clicks take you 700 m down the road. The first stamp is a football pitch, the last one the way to Santiago de Compostela.
+- **Displays, great days and holidays.** One for each kind of display, one for a day with a thousand clicks and one for a day with hardly any.
+
+The heights and distances are real ones, and most stamps link to their source.
+
+<br clear="right">
+
+<img src="docs/pictures/window-stamps.jpg" width="900" alt="The album: three rows of engraved stamps called Climb, Dive and Walk, and empty places for the ones still to come.">
+
+**Send one as a postcard**, in landscape or in the tall shape for Stories. It shows the stamp and how far you got, never where your pointer went. You choose whether it says which Mac it's from.
+
+<img src="docs/pictures/postcard.jpg" width="600" alt="A postcard. Greetings from 330 m above my desk. The tip of the Eiffel Tower, and I never left my chair. From MacBook Pro and Studio Display.">
 
 ## Install
 
@@ -65,7 +87,7 @@ A pointer's path can still give something away. If you type a password on an on-
 - Your days stay on your Mac, in `~/Library/Application Support/Inkpath`. Other user accounts can't open them, but they aren't encrypted, so an app you run could read them.
 - **Pause** is one click away in the menu bar.
 - Turn off **Keep drawings** in Settings, and Inkpath writes down the distance, clicks and scrolling, never the places.
-- You can delete one day or all of them.
+- You can delete one day or all of them. Stamps you earned on a deleted day stay, unless you delete everything.
 
 There's no account and no tracking. Inkpath goes online only when you click **Check for Updates**, to ask GitHub for the newest version number.
 
@@ -76,6 +98,7 @@ Measured on an M1 Max with the window closed: 0% of the CPU while the pointer re
 ## Good to know
 
 - With several displays, each one gets its own print. Inkpath shows the one you used most, and you can pick another below it.
+- Distances are as good as the size your display reports. Macs, Apple's displays and most monitors get it right. If a TV doesn't, Inkpath asks you once, and you can correct any size in Settings. I've only tried it on a MacBook Pro and with made-up displays, so [tell me](https://github.com/neokumar1/Inkpath/issues) if yours is wrong.
 - To remove Inkpath, choose **Delete All…** in its settings if you don't want to keep your days, then drag the app to the Trash.
 - Something wrong, or an idea? [Open an issue](https://github.com/neokumar1/Inkpath/issues).
 

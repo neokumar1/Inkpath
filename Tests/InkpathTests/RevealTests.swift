@@ -49,7 +49,7 @@ import Testing
     let award = Award.named(environment["INKPATH_STAMP"] ?? "eiffel")!, engraver = try #require(Engraver(Stamp(award, units: .metric), scale: 2.2))
     let times = (environment["INKPATH_TIMES"] ?? "0.2 0.8 1.6 2.6 3.0 3.3 3.7 3.95 4.2 4.5 4.8 5.0 5.25 5.38 5.6 6.1").split(separator: " ").compactMap { Double($0) }
     for time in times {
-        let stage = RevealStage(moment: RevealMoment(time), award: award, engraver: engraver, postmark: Path(Postmark.path(.now)), width: 320, way: CGSize(width: -176, height: 0))
+        let stage = RevealStage(moment: RevealMoment(time), award: award, engraver: engraver, postmark: Path(Postmark.path(.now)), width: 320, way: CGSize(width: Double(environment["INKPATH_WAY"] ?? "") ?? -176, height: 0))
             .frame(width: 980, height: 760).background(environment["INKPATH_DARK"] == nil ? Color(red: 0.894, green: 0.882, blue: 0.859) : Color(white: 0.067)).environment(\.colorScheme, environment["INKPATH_DARK"] == nil ? .light : .dark)
         let image = try #require(ImageRenderer(content: stage).cgImage)
         let file = try #require(CGImageDestinationCreateWithURL(folder.appending(path: String(format: "%05.2f.png", time)) as CFURL, "public.png" as CFString, 1, nil))
