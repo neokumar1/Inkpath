@@ -54,8 +54,8 @@ extension DayStore {
 
     /// An album that can't be read is moved aside, never thrown away. The days bring most stamps back.
     public func readAlbum() -> Album {
-        guard let data = try? Data(contentsOf: album) else { return Album() }
-        if let album = try? JSONDecoder().decode(Album.self, from: data) { return album }
+        guard FileManager.default.fileExists(atPath: album.path) else { return Album() }
+        if let data = try? Data(contentsOf: album), let album = try? JSONDecoder().decode(Album.self, from: data) { return album }
         try? FileManager.default.moveItem(at: album, to: album.appendingPathExtension("damaged-\(UUID().uuidString.prefix(8))"))
         return Album()
     }
@@ -68,7 +68,12 @@ extension DayStore {
         try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: self.album.path)
     }
 
-    public func deleteAlbum() throws { if FileManager.default.fileExists(atPath: album.path) { try FileManager.default.removeItem(at: album) } }
+    /// Copies that were moved aside go too.
+    public func deleteAlbum() throws {
+        for file in try FileManager.default.contentsOfDirectory(atPath: folder.path) where file.hasPrefix(album.lastPathComponent) {
+            try FileManager.default.removeItem(at: folder.appending(path: file))
+        }
+    }
 
     /// What a day adds up to, without its drawing.
     public func numbers(_ name: String) throws -> Numbers {

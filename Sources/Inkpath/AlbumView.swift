@@ -31,6 +31,8 @@ struct AlbumView: View {
             .padding(.bottom, 48)
             .frame(maxWidth: .infinity)
         }
+        // Also keeps Tab away from the stamps behind the open one.
+        .disabled(open != nil)
         .scrollDisabled(open != nil)
         .accessibilityHidden(open != nil)
         .overlay { if let open { StampDetail(award: open, units: units, space: space) { show(nil) } } }

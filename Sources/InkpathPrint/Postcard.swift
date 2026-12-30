@@ -74,6 +74,8 @@ public struct Postcard: Sendable {
 
         pen.line(from: CGPoint(x: 950, y: 110), to: CGPoint(x: 950, y: 1090))
         place(at: CGPoint(x: 1690 - 262, y: 110 + 320), scale: 1.75, in: context)
+        // The last line takes whatever is left.
+        let from = from.count > 3 ? from.prefix(2) + [from.dropFirst(2).joined(separator: " and ")] : from
         for row in 0..<3 {
             let y = 920 + Double(row) * 85
             pen.line(from: CGPoint(x: 1040, y: y), to: CGPoint(x: 1690, y: y))

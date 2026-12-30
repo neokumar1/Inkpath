@@ -33,6 +33,7 @@ struct MainView: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { SizeQuestion() }
+        .disabled(!arriving.isEmpty)
         .accessibilityHidden(!arriving.isEmpty)
         .overlay {
             if !arriving.isEmpty { RevealView(awards: arriving, finish: finish).ignoresSafeArea().transition(.opacity) }

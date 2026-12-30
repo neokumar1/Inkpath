@@ -38,14 +38,15 @@ struct SizeQuestion: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("How big is \(display.name)?").fontWeight(.medium)
-                    Text("It doesn't say, and your distances depend on it.").font(.callout).foregroundStyle(.secondary)
+                    Text(display.inches < 1 ? "It doesn't say, and your distances depend on it." : "It says \(display.inches.formatted(.number.precision(.fractionLength(0...1)))) inches. That's often wrong, and your distances depend on it.")
+                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 20)
-                TextField("Diagonal", value: $inches, format: .number.precision(.fractionLength(0...1)), prompt: Text("55"))
+                TextField("Diagonal", value: $inches, format: .number.precision(.fractionLength(0...1)), prompt: Text("Size"))
                     .labelsHidden().multilineTextAlignment(.trailing).frame(width: 56).onSubmit { save(display) }
                     .accessibilityLabel("Diagonal in inches")
                 Text("inches").foregroundStyle(.secondary)
-                Button("Skip") { journal.setSize(nil, of: display.id) }
+                Button("Skip") { journal.setSize(nil, of: display.id); inches = nil }
                 Button("Save") { save(display) }.buttonStyle(.borderedProminent).disabled(inches == nil)
             }
             .padding(.horizontal, 18)

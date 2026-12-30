@@ -68,6 +68,34 @@ import Testing
         #expect(abs(journal.totals.millimeters - 60) < 0.01)
     }
 
+    @Test func stampsAreSavedOnceThereIsRoom() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let journal = journal(), album = folder.appending(path: "Album.json")
+        // A folder in its place stands in for a disk that's full.
+        try FileManager.default.createDirectory(at: album, withIntermediateDirectories: true)
+        for second in 0..<30 { journal.hear(.move(CGPoint(x: second % 2 * 900, y: 0)), at: time(28, 9, 0, second)) }
+        journal.flush()
+        #expect(!journal.album.stamps.isEmpty && journal.problem != nil)
+        journal.hear(.move(CGPoint(x: 500, y: 0)), at: time(28, 9, 0, 31))
+        journal.flush()
+        #expect(journal.problem != nil, "Still not saved, so still worth saying")
+        try FileManager.default.removeItem(at: album)
+        // Nothing new to write down, as when quitting.
+        journal.flush()
+        #expect(journal.problem == nil && journal.store.readAlbum() == journal.album)
+    }
+
+    @Test func aNewCopyKeepsWhatTheOldOneSavedLast() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let old = journal(), new = journal()
+        new.isPaused = true
+        for second in 0..<30 { old.hear(.move(CGPoint(x: second % 2 * 900, y: 0)), at: time(28, 9, 0, second)) }
+        old.flush()
+        old.see(old.waiting)
+        new.start()
+        #expect(!new.album.stamps.isEmpty && new.waiting.isEmpty)
+    }
+
     @Test func deletingTodayStartsOver() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         let journal = journal()

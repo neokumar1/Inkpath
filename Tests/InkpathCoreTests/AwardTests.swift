@@ -102,7 +102,16 @@ func holidaysNeedAPrintOnTheDay(_ id: String, _ day: String) {
     #expect(try FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? Int == 0o600)
     try Data("{\"stamps\": [".utf8).write(to: file)
     #expect(store.readAlbum() == Album())
-    #expect(try FileManager.default.contentsOfDirectory(atPath: store.folder.path).filter { $0.contains("damaged") }.count == 1)
+    func aside() throws -> [String] { try FileManager.default.contentsOfDirectory(atPath: store.folder.path).filter { $0.contains("damaged") } }
+    #expect(try aside().count == 1)
+    // A good album that can't be opened right now is kept as well.
+    try store.write(album)
+    try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: file.path)
+    #expect(store.readAlbum() == Album())
+    try store.write(Album())
+    #expect(try aside().count == 2)
+    try store.deleteAlbum()
+    #expect(try aside().isEmpty)
 }
 
 @Test func displaysAreRecognised() {

@@ -27,6 +27,8 @@ final class Journal {
     @ObservationIgnored private var recorder = Recorder()
     /// Until older days are added up, new stamps would get the wrong date.
     @ObservationIgnored private var isCounting = false
+    /// Stamps for displays can't be worked out again from the days, so a failed save is tried again.
+    @ObservationIgnored private var albumIsUnsaved = false
     @ObservationIgnored private var unwritten: [Entry] = []
     @ObservationIgnored private var span = Date.distantPast..<Date.distantPast
     @ObservationIgnored private var timer: Timer?
@@ -44,6 +46,8 @@ final class Journal {
     }
 
     func start() {
+        // An older copy may have saved its last stamps since this one was made.
+        album = store.readAlbum()
         begin()
         source.handler = { [weak self] event, time in self?.hear(event, at: time) }
         if !isPaused { source.start() }
@@ -69,7 +73,7 @@ final class Journal {
         timer = nil
         let new = recorder.take(time: now)
         unwritten += new
-        guard !unwritten.isEmpty else { return }
+        guard !unwritten.isEmpty else { if albumIsUnsaved { saveAlbum() }; return }
         do {
             try store.append(unwritten, to: today)
             for case .tally(_, let millimeters, let clicks, let scrolled) in unwritten {
@@ -138,7 +142,7 @@ final class Journal {
         guard !isCounting else { return }
         var album = album
         album.collect(today: today, totals, display: recorder.current.flatMap { here in displays.connected.first { $0.display.id == here.id }?.kind })
-        guard album != self.album else { return }
+        guard album != self.album || albumIsUnsaved else { return }
         self.album = album
         saveAlbum()
     }
@@ -158,7 +162,12 @@ final class Journal {
     }
 
     private func saveAlbum() {
-        do { try store.write(album) } catch { problem = "Inkpath can't save your stamps: \(error.localizedDescription)" }
+        do {
+            try store.write(album)
+            if albumIsUnsaved { (albumIsUnsaved, problem) = (false, nil) }
+        } catch {
+            (albumIsUnsaved, problem) = (true, "Inkpath can't save your stamps: \(error.localizedDescription)")
+        }
     }
 
     private var now: UInt32 { UInt32(min(max(Date.now.timeIntervalSince(span.lowerBound), 0), 90_000) * 1000) }

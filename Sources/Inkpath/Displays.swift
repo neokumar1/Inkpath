@@ -62,7 +62,7 @@ final class Displays {
 
     /// Nil keeps what the display says, and stops asking.
     func setSize(_ inches: Double?, of id: UUID) {
-        defaults.set(sizes.merging([id.uuidString: inches.map { min(max($0, 5), 300) } ?? 0]) { $1 }, forKey: "displaySizes")
+        defaults.set(sizes.merging([id.uuidString: inches.map { $0 > 0 ? min(max($0, 5), 300) : 0 } ?? 0]) { $1 }, forKey: "displaySizes")
         refresh()
     }
 }
