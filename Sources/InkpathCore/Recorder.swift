@@ -64,9 +64,6 @@ public struct Recorder: Sendable {
         scrolled += abs(points) * scale
     }
 
-    /// What isn't written yet.
-    public var unsaved: (millimeters: Double, clicks: Int, scrolled: Double) { (millimeters, clicks, scrolled) }
-
     /// Everything since last time, ready to be written.
     public mutating func take(time: UInt32) -> [Entry] {
         settle()

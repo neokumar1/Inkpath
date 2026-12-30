@@ -36,7 +36,7 @@ final class PointerSource {
 
     private func hear(_ event: NSEvent) {
         let place = event.window?.convertPoint(toScreen: event.locationInWindow) ?? event.locationInWindow
-        let point = CGPoint(x: place.x, y: top - place.y), time = started + event.timestamp
+        let point = CGPoint(x: place.x, y: top - place.y), time = Self.time(started + event.timestamp)
         switch event.type {
         case .scrollWheel:
             // A wheel that clicks counts lines, a trackpad points.
@@ -48,6 +48,9 @@ final class PointerSource {
             handler?(.move(point), time)
         }
     }
+
+    /// Remote control and automation can send events without a time, or with a wrong one. Those would end up in another day.
+    static func time(_ told: Date, now: Date = .now) -> Date { abs(told.timeIntervalSince(now)) < 10 ? told : now }
 
     static func screens() -> [Recorder.Screen] {
         NSScreen.screens.compactMap { screen in

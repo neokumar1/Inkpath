@@ -1,6 +1,7 @@
 // Developer tool.
 //   InkpathRender looks <folder>   draws made-up days in every style
 //   InkpathRender icon <folder>    draws the app icon in every size (scripts/icon.sh)
+//   InkpathRender replay <folder>  draws a made-up day being drawn, picture by picture (scripts/pictures.sh)
 //   InkpathRender days <folder>    writes made-up days as Inkpath would, to try the app with
 import CoreGraphics
 import Foundation
@@ -10,7 +11,7 @@ import InkpathPrint
 import UniformTypeIdentifiers
 
 let arguments = CommandLine.arguments
-guard arguments.count == 3 else { fatalError("InkpathRender looks|icon|days <folder>") }
+guard arguments.count == 3 else { fatalError("InkpathRender looks|icon|replay|days <folder>") }
 let folder = URL(fileURLWithPath: arguments[2])
 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
 
@@ -49,6 +50,10 @@ case "icon":
         save(icon(size: side), "icon_\(side)x\(side).png")
         save(icon(size: side * 2), "icon_\(side)x\(side)@2x.png")
     }
+case "replay":
+    let day = SampleDay.make(moves: 1300)
+    guard let replay = Replay(Print(day: day, sheet: day.sheets[0], style: .ink), scale: 1) else { fatalError("Can't draw") }
+    for frame in 0...100 { save(await replay.image(at: Double(frame) / 100)?.image, String(format: "%03d.png", frame)) }
 case "days":
     let store = DayStore(folder: folder)
     for back in 0..<14 {
@@ -58,5 +63,5 @@ case "days":
     }
     print("Wrote \(store.days().count) days")
 default:
-    fatalError("InkpathRender looks|icon|days <folder>")
+    fatalError("InkpathRender looks|icon|replay|days <folder>")
 }
