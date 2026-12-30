@@ -1,5 +1,6 @@
 // Developer tool.
 //   InkpathRender looks <folder>   draws made-up days in every style
+//   InkpathRender icon <folder>    draws the app icon in every size (scripts/icon.sh)
 //   InkpathRender days <folder>    writes made-up days as Inkpath would, to try the app with
 import CoreGraphics
 import Foundation
@@ -9,7 +10,7 @@ import InkpathPrint
 import UniformTypeIdentifiers
 
 let arguments = CommandLine.arguments
-guard arguments.count == 3 else { fatalError("InkpathRender looks|days <folder>") }
+guard arguments.count == 3 else { fatalError("InkpathRender looks|icon|days <folder>") }
 let folder = URL(fileURLWithPath: arguments[2])
 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
 
@@ -43,6 +44,11 @@ case "looks":
         }
     }
     save(wall?.makeImage(), "all.png")
+case "icon":
+    for side in [16, 32, 128, 256, 512] {
+        save(icon(size: side), "icon_\(side)x\(side).png")
+        save(icon(size: side * 2), "icon_\(side)x\(side)@2x.png")
+    }
 case "days":
     let store = DayStore(folder: folder)
     for back in 0..<14 {
@@ -52,5 +58,5 @@ case "days":
     }
     print("Wrote \(store.days().count) days")
 default:
-    fatalError("InkpathRender looks|days <folder>")
+    fatalError("InkpathRender looks|icon|days <folder>")
 }

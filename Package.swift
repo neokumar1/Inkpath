@@ -9,6 +9,7 @@ let package = Package(
         .target(name: "InkpathCore"),
         // Turns a day into a print.
         .target(name: "InkpathPrint", dependencies: ["InkpathCore"]),
+        .executableTarget(name: "Inkpath", dependencies: ["InkpathCore", "InkpathPrint"], swiftSettings: [.defaultIsolation(MainActor.self)]),
         // Developer tool: draws made-up days to images, so the look can be checked without waiting a day.
         .executableTarget(name: "InkpathRender", dependencies: ["InkpathCore", "InkpathPrint"]),
         .testTarget(name: "InkpathCoreTests", dependencies: ["InkpathCore"]),

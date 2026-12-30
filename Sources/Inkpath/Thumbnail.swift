@@ -1,0 +1,53 @@
+import InkpathCore
+import InkpathPrint
+import SwiftUI
+
+/// A small picture of a day.
+struct Thumbnail: View {
+    let name: String
+    /// Changes when the day does.
+    var revision = 0
+    let style: Style
+    let units: Units
+    @Environment(Journal.self) private var journal
+    @State private var image: CGImage?
+    @State private var isEmpty = false
+
+    private struct Request: Equatable { var name: String, revision: Int, style: Style, units: Units }
+
+    var body: some View {
+        ZStack {
+            if let image {
+                Image(decorative: image, scale: 2).resizable().aspectRatio(contentMode: .fit).transition(.opacity)
+            } else {
+                Rectangle().fill(Color(nsColor: .quaternarySystemFill)).aspectRatio(1200 / 875, contentMode: .fit)
+                if isEmpty { Text(journal.keepsDrawings ? "Nothing drawn yet" : "Numbers only").font(.callout).foregroundStyle(.secondary) }
+            }
+        }
+        .task(id: Request(name: name, revision: revision, style: style, units: units)) {
+            // Scrolling past quickly shouldn't draw every day on the way.
+            if image == nil { try? await Task.sleep(for: .milliseconds(60)) }
+            guard !Task.isCancelled else { return }
+            let made = await ThumbnailMaker.shared.image(of: name, in: journal.store, revision: revision, style: style, units: units)
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.2)) { image = made; isEmpty = made == nil }
+        }
+    }
+}
+
+/// Draws small pictures one at a time and remembers the last few dozen.
+actor ThumbnailMaker {
+    static let shared = ThumbnailMaker()
+    private var made: [String: CGImage] = [:], order: [String] = []
+
+    func image(of name: String, in store: DayStore, revision: Int, style: Style, units: Units) -> CGImage? {
+        let key = "\(name) \(revision) \(style.rawValue) \(units.rawValue)"
+        if let image = made[key] { return image }
+        guard !Task.isCancelled, let day = try? store.day(name), let sheet = day.sheets.first, sheet.length > 0,
+              let image = Print(day: day, sheet: sheet, style: style, units: units).image(scale: 0.6) else { return nil }
+        made[key] = image
+        order.append(key)
+        if order.count > 60 { made[order.removeFirst()] = nil }
+        return image
+    }
+}

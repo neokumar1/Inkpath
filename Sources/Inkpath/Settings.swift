@@ -1,0 +1,85 @@
+import InkpathPrint
+import ServiceManagement
+import SwiftUI
+
+/// The names under which choices are kept.
+enum Setting {
+    static let style = "style", units = "units", showsDistance = "showsDistance"
+}
+
+struct SettingsView: View {
+    @Environment(Journal.self) private var journal
+    @AppStorage(Setting.units) private var units = Units.system
+    @AppStorage(Setting.showsDistance) private var showsDistance = false
+    @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
+    @State private var isDeleting = false
+    @State private var problem: String?
+    @State private var updates = UpdateChecker()
+
+    var body: some View {
+        @Bindable var journal = journal
+        Form {
+            Section {
+                Toggle("Open at login", isOn: $opensAtLogin)
+                    .onChange(of: opensAtLogin) { _, wanted in setLogin(wanted) }
+                Toggle("Show today's distance in the menu bar", isOn: $showsDistance)
+                Picker("Units", selection: $units) {
+                    Text("Same as this Mac").tag(Units.system)
+                    Text("Metres and kilometres").tag(Units.metric)
+                    Text("Feet and miles").tag(Units.imperial)
+                }
+            }
+            Section {
+                Toggle(isOn: $journal.keepsDrawings) {
+                    Text("Keep drawings")
+                    Text("When this is off, Inkpath only writes down distance, clicks and scrolling, never where your pointer went.")
+                }
+                LabeledContent {
+                    Button("Show in Finder") { NSWorkspace.shared.open(journal.store.folder) }.disabled(journal.days.isEmpty)
+                    Button("Delete All…", role: .destructive) { isDeleting = true }.disabled(journal.days.isEmpty)
+                } label: {
+                    Text("Your days")
+                    Text("They stay on this Mac. Nothing is ever sent anywhere.")
+                }
+            } header: {
+                Text("Privacy")
+            }
+            Section {
+                LabeledContent {
+                    switch updates.state {
+                    case .available: Link("Download", destination: Project.downloads)
+                    case .checking: ProgressView().controlSize(.small)
+                    default: Button("Check for Updates") { Task { await updates.check() } }
+                    }
+                } label: {
+                    Text("Inkpath \(Project.version)")
+                    switch updates.state {
+                    case .available(let version): Text("Version \(version.description) is out.")
+                    case .current: Text("This is the newest version.")
+                    case .failed: Text("GitHub couldn't be reached. Try again later.")
+                    default: Text("Checking is the only time Inkpath goes online.")
+                    }
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 480)
+        .fixedSize(horizontal: false, vertical: true)
+        .confirmationDialog("Delete all \(journal.days.count) days?", isPresented: $isDeleting) {
+            Button("Delete All", role: .destructive) { attempt { try journal.delete(journal.days) } }
+        } message: {
+            Text("Every drawing and number is gone for good.")
+        }
+        .alert("That didn't work", isPresented: .constant(problem != nil)) { Button("OK") { problem = nil } } message: { Text(problem ?? "") }
+    }
+
+    private func setLogin(_ wanted: Bool) {
+        guard wanted != (SMAppService.mainApp.status == .enabled) else { return }
+        attempt { try wanted ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister() }
+        opensAtLogin = SMAppService.mainApp.status == .enabled
+    }
+
+    private func attempt(_ action: () throws -> Void) {
+        do { try action() } catch { problem = error.localizedDescription }
+    }
+}

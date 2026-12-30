@@ -1,0 +1,225 @@
+import InkpathCore
+import InkpathPrint
+import SwiftUI
+
+struct MainView: View {
+    @Environment(Journal.self) private var journal
+    @AppStorage(Setting.style) private var style = Style.ink
+    @AppStorage(Setting.units) private var units = Units.system
+    /// Nil shows today, also after midnight.
+    @State private var picked: String?
+    @State private var showsGallery = false
+    @State private var showsExample = false
+    @State private var display: UUID?
+    @State private var model = PrintModel()
+
+    private var name: String { picked ?? journal.today }
+    private var isToday: Bool { name == journal.today }
+
+    var body: some View {
+        Group {
+            if showsGallery {
+                GalleryView { name in
+                    picked = name == journal.today ? nil : name
+                    showsGallery = false
+                }
+            } else {
+                PrintView(model: model, name: name, isToday: isToday, showsExample: $showsExample, display: $display)
+            }
+        }
+        .frame(minWidth: 640, minHeight: 520)
+        .background(Color("Wall", light: 0xE4E1DB, dark: 0x1A1A1D))
+        .navigationTitle(showsGallery ? "Gallery" : isToday ? "Today" : title(name))
+        .toolbar { toolbar }
+        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+        .onChange(of: name) { display = nil }
+        .onDisappear { model.close() }
+    }
+
+    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .navigation) {
+            Toggle(isOn: $showsGallery) { Label("Gallery", systemImage: "square.grid.2x2") }
+                .help(showsGallery ? "Back to the print" : "See every day")
+                .keyboardShortcut("g")
+        }
+        if !showsGallery {
+            ToolbarItemGroup(placement: .navigation) {
+                Button { step(1) } label: { Label("Earlier", systemImage: "chevron.left") }
+                    .disabled(neighbour(1) == nil).keyboardShortcut("[").help("The day before")
+                Button { step(-1) } label: { Label("Later", systemImage: "chevron.right") }
+                    .disabled(neighbour(-1) == nil).keyboardShortcut("]").help("The day after")
+            }
+        }
+        ToolbarItem {
+            Picker("Style", selection: $style) {
+                Label("Ink on paper", systemImage: "pencil.and.scribble").tag(Style.ink)
+                Label("Night lights", systemImage: "moon.stars").tag(Style.night)
+                Label("Contour map", systemImage: "map").tag(Style.contour)
+            }
+            .pickerStyle(.segmented)
+            .help("Ink on paper, Night lights or Contour map")
+        }
+        if !showsGallery, let page = model.page {
+            ToolbarSpacer(.fixed)
+            ToolbarItem { ExportMenu(page: page, name: showsExample ? "Example" : name) }
+        }
+    }
+
+    private func title(_ name: String) -> String {
+        (try? Date.ISO8601FormatStyle(timeZone: .current).year().month().day().parse(name)).map { Print.title($0) } ?? name
+    }
+
+    /// Today counts, even before it has a file.
+    private func neighbour(_ step: Int) -> String? {
+        let days = journal.days.first == journal.today ? journal.days : [journal.today] + journal.days
+        guard let place = days.firstIndex(of: name), days.indices.contains(place + step) else { return nil }
+        return days[place + step]
+    }
+
+    private func step(_ step: Int) {
+        guard let next = neighbour(step) else { return }
+        picked = next == journal.today ? nil : next
+    }
+}
+
+struct PrintView: View {
+    let model: PrintModel
+    let name: String
+    let isToday: Bool
+    @Binding var showsExample: Bool
+    @Binding var display: UUID?
+    @Environment(Journal.self) private var journal
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    @AppStorage(Setting.style) private var style = Style.ink
+    @AppStorage(Setting.units) private var units = Units.system
+    /// Today's drawing grows while you watch, but not at every step.
+    @State private var beat = 0
+
+    private struct Request: Equatable { var name: String, style: Style, units: Units, display: UUID?, beat: Int, example: Bool }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Group {
+                switch model.content {
+                case .loading: Color.clear
+                case .empty: empty
+                case .numbers(let day): numbers(day)
+                case .failed(let reason): ContentUnavailableView("This day can't be opened", systemImage: "exclamationmark.triangle", description: Text(reason))
+                case .print: picture
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if case .print = model.content { controls }
+        }
+        .task(id: Request(name: name, style: style, units: units, display: display, beat: isToday ? beat : 0, example: showsExample)) {
+            await model.load(name, from: showsExample ? Example.store : journal.store, style: style, units: units, display: display)
+        }
+        .task(id: isToday) {
+            while isToday, !Task.isCancelled {
+                let before = journal.revision
+                try? await Task.sleep(for: .seconds(8))
+                journal.flush()
+                if journal.revision != before, !model.isPlaying, model.progress >= 1 { beat += 1 }
+            }
+        }
+        .onChange(of: name) { showsExample = false; model.stop() }
+    }
+
+    @ViewBuilder private var picture: some View {
+        if let image = model.image, let page = model.page {
+            Image(decorative: image, scale: 2)
+                .resizable()
+                .interpolation(.high)
+                .aspectRatio(contentMode: .fit)
+                .shadow(color: .black.opacity(0.10), radius: 2, y: 1)
+                .shadow(color: .black.opacity(0.22), radius: 22, y: 12)
+                .padding(.horizontal, 44)
+                .padding(.top, 28)
+                .padding(.bottom, 20)
+                .accessibilityElement()
+                .accessibilityAddTraits(.isImage)
+                .accessibilityLabel("\(page.style.name). \(page.captions.left), \(page.captions.right)")
+        }
+    }
+
+    private var controls: some View {
+        HStack(spacing: 14) {
+            if !reducesMotion {
+                Button { model.toggle() } label: {
+                    Label(model.isPlaying ? "Pause" : "Replay", systemImage: model.isPlaying ? "pause.fill" : "play.fill")
+                        .labelStyle(.iconOnly).contentTransition(.symbolEffect(.replace)).frame(width: 18, height: 18)
+                }
+                .buttonStyle(.glass)
+                .buttonBorderShape(.circle)
+                .keyboardShortcut(.space, modifiers: [])
+                .help("Watch the day draw itself")
+            }
+            Slider(value: Binding { model.progress } set: { model.seek($0) }, in: 0...1) { Text("Replay") }
+                .labelsHidden()
+                .accessibilityValue(clock ?? "Whole day")
+            if style.followsTheDay {
+                Text(clock ?? "Whole day").monospacedDigit().foregroundStyle(.secondary).frame(width: 76, alignment: .trailing)
+            }
+            if model.displays.count > 1 {
+                Picker("Display", selection: Binding { display ?? model.displays[0].id } set: { display = $0 }) {
+                    ForEach(Array(model.displays.enumerated()), id: \.element.id) { index, display in
+                        Text(PointerSource.name(of: display) ?? "Display \(index + 1)").tag(display.id)
+                    }
+                }
+                .labelsHidden().fixedSize().help("Which display to show")
+            }
+            if showsExample { Button("Back to Today") { showsExample = false } }
+        }
+        .frame(maxWidth: 620)
+        .padding(.horizontal, 24)
+        .padding(.bottom, 22)
+    }
+
+    private var clock: String? {
+        model.time.map { (Calendar.current.startOfDay(for: .now) + $0).formatted(date: .omitted, time: .shortened) }
+    }
+
+    private var empty: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "scribble.variable").font(.system(size: 40, weight: .light)).foregroundStyle(.secondary)
+            Text(journal.isPaused ? "Inkpath is paused" : "The paper is still empty").font(.system(.title, design: .serif))
+            Text(journal.isPaused ? "Nothing is drawn until you resume." : "Move your pointer as you always do. The first lines appear here in a few seconds.")
+                .foregroundStyle(.secondary).multilineTextAlignment(.center)
+            HStack {
+                if journal.isPaused { Button("Resume") { journal.isPaused = false }.buttonStyle(.borderedProminent) }
+                Button("See an Example") { showsExample = true }
+            }
+            .padding(.top, 8)
+        }
+        .padding(40)
+    }
+
+    private func numbers(_ day: Day) -> some View {
+        VStack(spacing: 10) {
+            Text(units.distance(day.millimeters)).font(.system(size: 56, weight: .medium, design: .serif))
+            Text("\(day.clicks.formatted()) \(day.clicks == 1 ? "click" : "clicks"), \(units.distance(day.scrolled)) scrolled").foregroundStyle(.secondary)
+            Text("Drawings were off, so there are only numbers for this day.").foregroundStyle(.secondary).padding(.top, 8)
+        }
+        .padding(40)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A made-up day, for people whose first one has just begun.
+enum Example {
+    static let store: DayStore = {
+        let store = DayStore(folder: .temporaryDirectory.appending(path: "Inkpath Example \(ProcessInfo.processInfo.processIdentifier)"))
+        try? store.append(SampleDay.entries(moves: 1400, seed: 11), to: DayStore.name(of: .now))
+        return store
+    }()
+}
+
+extension Color {
+    /// One color for light and one for dark.
+    init(_ name: String, light: UInt32, dark: UInt32) {
+        self.init(nsColor: NSColor(name: name) { look in
+            let hex = look.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light
+            return NSColor(srgbRed: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255, alpha: 1)
+        })
+    }
+}
