@@ -111,6 +111,19 @@ final class Journal {
     /// Earned, but nobody has watched them arrive.
     var waiting: [Award] { album.stamps.filter { !$0.isSeen }.compactMap { .named($0.id) } }
 
+    /// How far a journey has gone, and what comes next.
+    func meters(_ kind: Award.Kind) -> Double { album.meters(kind, today: today, totals) }
+
+    func next(_ kind: Award.Kind) -> (award: Award, left: Double)? {
+        let here = meters(kind)
+        return kind.awards.first { album.stamp($0.id) == nil && $0.goal > here }.map { ($0, $0.goal - here) }
+    }
+
+    /// The stamp with the smallest part of its way left.
+    var nearest: (award: Award, left: Double)? {
+        Award.Kind.journeys.compactMap(next).min { $0.left / $0.award.goal < $1.left / $1.award.goal }
+    }
+
     func see(_ awards: [Award]) {
         awards.forEach { album.see($0.id) }
         saveAlbum()

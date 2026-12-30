@@ -71,7 +71,7 @@ public struct Print: Sendable {
     /// Core Graphics mixes up smooth curves that are drawn on two threads at once, even into different
     /// bitmaps: some come out in the wrong place or color (seen on macOS 27.2). So everything here takes
     /// turns, and short ones, because a long day takes most of a second.
-    private static let turn = Mutex(())
+    static let turn = Mutex(())
 
     func draw(_ range: Range<Int>, in context: CGContext) {
         for start in stride(from: range.lowerBound, to: range.upperBound, by: 400) {

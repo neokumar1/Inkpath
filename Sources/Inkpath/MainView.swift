@@ -8,41 +8,51 @@ struct MainView: View {
     @AppStorage(Setting.units) private var units = Units.system
     /// Nil shows today, also after midnight.
     @State private var picked: String?
-    @State private var showsGallery = false
+    @State private var place = Place.print
     @State private var showsExample = false
     @State private var display: Display?
     @State private var model = PrintModel()
+
+    private enum Place { case print, gallery, album }
 
     private var name: String { picked ?? journal.today }
     private var isToday: Bool { name == journal.today }
 
     var body: some View {
         Group {
-            if showsGallery {
+            switch place {
+            case .gallery:
                 GalleryView { name in
                     picked = name == journal.today ? nil : name
-                    showsGallery = false
+                    place = .print
                 }
-            } else {
-                PrintView(model: model, name: name, isToday: isToday, showsExample: $showsExample, display: $display)
+            case .album: AlbumView()
+            case .print: PrintView(model: model, name: name, isToday: isToday, showsExample: $showsExample, display: $display)
             }
         }
-        .frame(minWidth: 640, minHeight: 520)
+        .safeAreaInset(edge: .bottom, spacing: 0) { SizeQuestion() }
+        // Eight stamps in a row need more room than a print.
+        .frame(minWidth: place == .album ? 780 : 640, minHeight: 520)
         .background(Color("Wall", light: 0xE4E1DB, dark: 0x111112))
-        .navigationTitle(showsGallery ? "Gallery" : showsExample ? "Example" : isToday ? "Today" : title(name))
+        .navigationTitle(place == .gallery ? "Gallery" : place == .album ? "Stamps" : showsExample ? "Example" : isToday ? "Today" : title(name))
         .toolbar { toolbar }
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         .onChange(of: name) { display = nil }
-        .onDisappear { model.close(); Task { await ThumbnailMaker.shared.forget() } }
+        .onDisappear { model.close(); Task { await ThumbnailMaker.shared.forget(); await ThumbnailMaker.stamps.forget() } }
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .navigation) {
-            Toggle(isOn: $showsGallery) { Label("Gallery", systemImage: "square.grid.2x2") }
-                .help(showsGallery ? "Back to the print" : "See every day")
+            Toggle(isOn: shows(.gallery)) { Label("Gallery", systemImage: "square.grid.2x2") }
+                .help(place == .gallery ? "Back to the print" : "See every day")
                 .keyboardShortcut("g")
         }
-        if !showsGallery {
+        ToolbarItem(placement: .navigation) {
+            Toggle(isOn: shows(.album)) { Label("Stamps", systemImage: "rosette") }
+                .help(place == .album ? "Back to the print" : "See your stamps")
+                .keyboardShortcut("t")
+        }
+        if place == .print {
             ToolbarItemGroup(placement: .navigation) {
                 Button { step(1) } label: { Label("Earlier", systemImage: "chevron.left") }
                     .disabled(neighbour(1) == nil).keyboardShortcut("[").help("The day before")
@@ -50,20 +60,24 @@ struct MainView: View {
                     .disabled(neighbour(-1) == nil).keyboardShortcut("]").help("The day after")
             }
         }
-        ToolbarItem {
-            Picker("Style", selection: $style) {
-                symbol("pencil.and.scribble", for: .ink)
-                symbol("moon.stars", for: .night)
-                symbol("map", for: .contour)
+        if place != .album {
+            ToolbarItem {
+                Picker("Style", selection: $style) {
+                    symbol("pencil.and.scribble", for: .ink)
+                    symbol("moon.stars", for: .night)
+                    symbol("map", for: .contour)
+                }
+                .pickerStyle(.segmented)
+                .help("Ink on paper, Night lights or Contour map")
             }
-            .pickerStyle(.segmented)
-            .help("Ink on paper, Night lights or Contour map")
         }
-        if !showsGallery, let page = model.page {
+        if place == .print, let page = model.page {
             ToolbarSpacer(.fixed)
             ToolbarItem { ExportMenu(page: page, name: showsExample ? "Example" : name) }
         }
     }
+
+    private func shows(_ other: Place) -> Binding<Bool> { Binding { place == other } set: { place = $0 ? other : .print } }
 
     /// A label's text gets lost in a segment, and VoiceOver would say "Clear Night".
     private func symbol(_ symbol: String, for style: Style) -> some View {
@@ -71,7 +85,7 @@ struct MainView: View {
     }
 
     private func title(_ name: String) -> String {
-        (try? Date.ISO8601FormatStyle(timeZone: .current).year().month().day().parse(name)).map { Print.title($0) } ?? name
+        DayStore.date(of: name).map { Print.title($0) } ?? name
     }
 
     /// Today counts, even before it has a file.

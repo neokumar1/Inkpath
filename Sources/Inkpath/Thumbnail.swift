@@ -39,6 +39,8 @@ struct Thumbnail: View {
 /// Draws small pictures one at a time and remembers the last few dozen.
 actor ThumbnailMaker {
     static let shared = ThumbnailMaker()
+    /// Stamps don't wait for days, and don't push them out.
+    static let stamps = ThumbnailMaker()
     private var made: [String: CGImage] = [:], order: [String] = []
 
     func image(of name: String, in store: DayStore, revision: Int, style: Style, isDark: Bool, units: Units) -> CGImage? {
@@ -48,6 +50,17 @@ actor ThumbnailMaker {
               let image = Print(day: day, sheet: sheet, style: style, isDark: isDark, units: units).image(scale: 0.6) else { return nil }
         // Today looks different next time.
         guard revision == 0 else { return image }
+        made[key] = image
+        order.append(key)
+        if order.count > 60 { made[order.removeFirst()] = nil }
+        return image
+    }
+
+    /// A stamp costs a tenth of a second to engrave, so it's kept while the window is open.
+    func stamp(_ award: Award, units: Units, scale: Double, date: Date?) -> CGImage? {
+        let key = "\(award.id) \(units.rawValue) \(scale) \(date?.description ?? "")"
+        if let image = made[key] { return image }
+        guard !Task.isCancelled, let image = Stamp(award, units: units).image(scale: scale, date: date) else { return nil }
         made[key] = image
         order.append(key)
         if order.count > 60 { made[order.removeFirst()] = nil }

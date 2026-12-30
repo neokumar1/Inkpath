@@ -1,3 +1,4 @@
+import InkpathCore
 import InkpathPrint
 import ServiceManagement
 import SwiftUI
@@ -49,6 +50,20 @@ struct SettingsView: View {
                     Text("Meters and kilometers").tag(Units.metric)
                     Text("Feet and miles").tag(Units.imperial)
                 }
+            }
+            Section {
+                ForEach(journal.displays.connected) { display in
+                    LabeledContent {
+                        SizeField(display: display)
+                    } label: {
+                        Text(display.name)
+                        if let kind = Award.named(display.kind.rawValue)?.name, !display.name.contains(kind) { Text(kind) }
+                    }
+                }
+            } header: {
+                Text("Displays")
+            } footer: {
+                Text("Distances depend on the diagonal. A new size counts from now on.").foregroundStyle(.secondary)
             }
             Section {
                 Toggle(isOn: $journal.keepsDrawings) {

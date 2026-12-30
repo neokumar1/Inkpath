@@ -47,7 +47,7 @@ struct GalleryView: View {
 
     private func label(_ name: String) -> String {
         if name == journal.today { return "Today" }
-        guard let date = try? Date.ISO8601FormatStyle(timeZone: .current).year().month().day().parse(name) else { return name }
+        guard let date = DayStore.date(of: name) else { return name }
         let isThisYear = Calendar.current.isDate(date, equalTo: .now, toGranularity: .year)
         return date.formatted(isThisYear ? .dateTime.weekday(.wide).month(.wide).day() : .dateTime.month(.wide).day().year())
     }

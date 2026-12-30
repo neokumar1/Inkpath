@@ -3,19 +3,16 @@ import Foundation
 
 /// A picture cut in lines, the way banknotes and old stamps are: a line is as thick as the place is dark.
 struct Engraving: Sendable {
+    /// A filled shape: a line, or an area that hides the lines under it.
     /// Unchecked because Swift doesn't know that a finished path never changes.
-    enum Cut: @unchecked Sendable {
-        /// A flat area. It hides the lines under it.
-        case flat(CGPath, Ink)
-        case line(CGPath, Ink)
-    }
+    struct Cut: @unchecked Sendable { let path: CGPath, color: Ink, isLine: Bool }
 
     private(set) var cuts: [Cut] = []
     let ink: Ink
 
     init(ink: Ink) { self.ink = ink }
 
-    mutating func flat(_ path: CGPath, _ color: Ink) { cuts.append(.flat(path, color)) }
+    mutating func flat(_ path: CGPath, _ color: Ink) { cuts.append(Cut(path: path, color: color, isLine: false)) }
 
     /// Fills an area with parallel lines. `tone` says how dark a place is, from 0 to 1.
     mutating func hatch(_ area: CGPath, angle: Double = 0, gap: Double = 2.4, thick: Double = 1.7, wave: Double = 0, length: Double = 60, ink: Ink? = nil, tone: (CGPoint) -> Double) {
@@ -35,8 +32,8 @@ struct Engraving: Sendable {
             var run: [(point: CGPoint, half: Double)] = []
             for step in 0..<steps {
                 let point = curve(row, step), dark = inside(point) ? min(max(tone(point), 0), 1) : 0
-                // Finer than this, a line breaks off instead of fading.
-                if dark > 0.06 { run.append((point, dark * thick / 2)) } else { ribbon(run, ink); run = [] }
+                // Finer than this, a line breaks off instead of fading, and not all at the same spot.
+                if dark > 0.03 + 0.09 * (Double(row) * 0.618).truncatingRemainder(dividingBy: 1) { run.append((point, dark * thick / 2)) } else { ribbon(run, ink); run = [] }
             }
             ribbon(run, ink)
         }
@@ -46,6 +43,17 @@ struct Engraving: Sendable {
     mutating func stroke(_ points: [CGPoint], _ width: Double, taper: Bool = false, ink: Ink? = nil) {
         let last = Double(max(points.count - 1, 1))
         ribbon(points.enumerated().map { ($0.element, width / 2 * (taper ? 0.25 + 0.75 * sin(.pi * Double($0.offset) / last) : 1)) }, ink)
+    }
+
+    mutating func outline(_ path: CGPath, _ width: Double, ink: Ink? = nil) {
+        cuts.append(Cut(path: path.copy(strokingWithWidth: width, lineCap: .round, lineJoin: .round, miterLimit: 2), color: ink ?? self.ink, isLine: true))
+    }
+
+    /// A solid thing: it hides what's behind it, has shading and an edge.
+    mutating func form(_ path: CGPath, _ color: Ink, angle: Double = 0, gap: Double = 2, thick: Double = 1.7, edge: Double = 1, tone: (CGPoint) -> Double) {
+        flat(path, color)
+        hatch(path, angle: angle, gap: gap, thick: thick, tone: tone)
+        if edge > 0 { outline(path, edge) }
     }
 
     private mutating func ribbon(_ run: [(point: CGPoint, half: Double)], _ ink: Ink?) {
@@ -60,7 +68,7 @@ struct Engraving: Sendable {
         let path = CGMutablePath()
         path.addLines(between: left + right.reversed())
         path.closeSubpath()
-        cuts.append(.line(path, ink ?? self.ink))
+        cuts.append(Cut(path: path, color: ink ?? self.ink, isLine: true))
     }
 }
 
@@ -86,6 +94,10 @@ func curve(_ points: [(Double, Double)], closed: Bool = false, steps: Int = 14) 
         }
     }
     return closed ? out : out + [all[count - 1]]
+}
+
+func box(_ x: Double, _ y: Double, _ width: Double, _ height: Double, round: Double = 0) -> CGPath {
+    CGPath(roundedRect: CGRect(x: x, y: y, width: width, height: height), cornerWidth: round, cornerHeight: round, transform: nil)
 }
 
 func blob(_ points: [(Double, Double)]) -> CGPath {

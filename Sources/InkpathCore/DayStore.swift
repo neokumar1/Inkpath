@@ -12,6 +12,9 @@ public struct DayStore: Sendable {
         date.formatted(style(timeZone))
     }
 
+    /// The first moment of a day, by the name of its file.
+    public static func date(of name: String, timeZone: TimeZone = .current) -> Date? { try? style(timeZone).parse(name) }
+
     private static func style(_ timeZone: TimeZone) -> Date.ISO8601FormatStyle {
         Date.ISO8601FormatStyle(timeZone: timeZone).year().month().day()
     }
