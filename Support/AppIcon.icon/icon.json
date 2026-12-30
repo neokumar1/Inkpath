@@ -28,6 +28,12 @@
               "value": {
                 "solid": "srgb:1.00000,0.41569,0.30196,1.00000"
               }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
             }
           ],
           "image-name": "click.svg",
@@ -58,6 +64,12 @@
               "appearance": "dark",
               "value": {
                 "solid": "srgb:0.92941,0.90196,0.84706,1.00000"
+              }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "srgb:0.90000,0.90000,0.90000,1.00000"
               }
             }
           ],
