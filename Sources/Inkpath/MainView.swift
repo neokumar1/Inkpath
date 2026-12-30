@@ -46,7 +46,6 @@ struct MainView: View {
         .toolbarBackgroundVisibility(place == .print ? .hidden : .automatic, for: .windowToolbar)
         .onChange(of: name) { display = nil }
         .onAppear(perform: receive)
-        .onDisappear { arriving = [] }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { note in
             if (note.object as? NSWindow)?.identifier?.rawValue.hasPrefix("main") == true { receive() }
         }

@@ -45,7 +45,7 @@ struct SizeQuestion: View {
                     .labelsHidden().multilineTextAlignment(.trailing).frame(width: 56).onSubmit { save(display) }
                     .accessibilityLabel("Diagonal in inches")
                 Text("inches").foregroundStyle(.secondary)
-                Button("Not Now") { journal.setSize(nil, of: display.id) }
+                Button("Skip") { journal.setSize(nil, of: display.id) }
                 Button("Save") { save(display) }.buttonStyle(.borderedProminent).disabled(inches == nil)
             }
             .padding(.horizontal, 18)

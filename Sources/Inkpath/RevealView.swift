@@ -15,6 +15,7 @@ struct RevealView: View {
     @State private var engraver: Engraver?
     @State private var clock: RevealClock?
     @State private var isOver = false
+    @State private var isSharing = false
     @State private var foley = Foley()
     @State private var postmark = Path()
     @FocusState private var isFocused: Bool
@@ -41,6 +42,7 @@ struct RevealView: View {
             .onTapGesture(perform: skip)
             .task { await run(layout) }
         }
+        .sheet(isPresented: $isSharing) { PostcardSheet(award: award, units: units) }
         .focusable()
         .focusEffectDisabled()
         .focused($isFocused)
@@ -76,7 +78,13 @@ struct RevealView: View {
             Group {
                 Text(award.fact).font(layout.isWide ? .title3 : .body).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 if !layout.isWide, awards.count > 1 { Text("And \(awards.count - 1) more in your album").font(.callout).foregroundStyle(.secondary) }
-                Button("Done", action: finish).keyboardShortcut(.defaultAction).padding(.top, 8).disabled(moment.story < 0.5)
+                HStack {
+                    Button("Done", action: finish).keyboardShortcut(.defaultAction)
+                    // The panel in the menu bar has no room for the postcard, but the album does.
+                    if layout.isWide { Button("Share as Postcard…") { isSharing = true } }
+                }
+                .padding(.top, 8)
+                .disabled(moment.story < 0.5)
             }
             .opacity(moment.story).offset(y: 10 * (1 - moment.story))
         }

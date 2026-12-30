@@ -7,11 +7,7 @@ struct InkpathApp: App {
 
     var body: some Scene {
         Window("Inkpath", id: "main") {
-            MainView()
-                .environment(delegate.journal)
-                // Inkpath is in the Dock only while this window is open.
-                .onAppear { NSApp.setActivationPolicy(.regular); NSApp.activate() }
-                .onDisappear { NSApp.setActivationPolicy(.accessory) }
+            Content().environment(delegate.journal)
         }
         .defaultSize(width: 980, height: 800)
         .defaultLaunchBehavior(.suppressed)
@@ -26,6 +22,19 @@ struct InkpathApp: App {
         .menuBarExtraStyle(.window)
 
         Settings { SettingsView().environment(delegate.journal) }
+    }
+
+    /// A closed window keeps its views and every picture in them. This one lets go of them, because Inkpath runs all day.
+    private struct Content: View {
+        @State private var isOpen = true
+
+        var body: some View {
+            ZStack { if isOpen { MainView() } }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                // Inkpath is in the Dock only while this window is open.
+                .onAppear { isOpen = true; NSApp.setActivationPolicy(.regular); NSApp.activate() }
+                .onDisappear { isOpen = false; NSApp.setActivationPolicy(.accessory) }
+        }
     }
 
     /// Always there, so it's what opens the window for the delegate.
