@@ -7,7 +7,7 @@ public struct Stamp: Sendable {
     public static let size = CGSize(width: 300, height: 366)
     /// Where the picture goes.
     static let window = CGRect(x: 20, y: 20, width: 260, height: 270)
-    static let paper = Ink(0xFAF6EC)
+    public static let paper = Ink(0xFAF6EC)
 
     public let award: Award
     public let value: String, unit: String
@@ -33,8 +33,8 @@ public struct Stamp: Sendable {
     }()
 
     /// Where the postmark goes: the corner of the picture with the least to see.
-    public var mark: CGPoint {
-        let spot = Self.marks[award.id] ?? (0, 0)
+    public static func mark(_ id: String) -> CGPoint {
+        let spot = marks[id] ?? (0, 0)
         return CGPoint(x: 236 + spot.0, y: 64 + spot.1)
     }
 
@@ -55,6 +55,20 @@ public struct Stamp: Sendable {
         }
     }
 
+    /// Only what the engraver cuts, on bare paper: no colors, no words.
+    func drawLines(in context: CGContext) {
+        context.saveGState()
+        context.addPath(Self.edge)
+        context.setFillColor(Self.paper.cgColor)
+        context.fillPath()
+        context.clip(to: Self.window)
+        context.translateBy(x: Self.window.minX, y: Self.window.minY)
+        for cut in cuts {
+            if cut.isLine || cut.color == ink { fill(cut.path, cut.color, in: context) } else if cut.color.alpha == 1 { fill(cut.path, Self.paper, in: context) }
+        }
+        context.restoreGState()
+    }
+
     /// Draws the stamp from its top left corner.
     public func draw(in context: CGContext, date: Date? = nil) {
         context.saveGState()
@@ -72,7 +86,7 @@ public struct Stamp: Sendable {
         if let date {
             context.addPath(Self.edge)
             context.clip()
-            context.translateBy(x: mark.x, y: mark.y)
+            context.translateBy(x: Self.mark(award.id).x, y: Self.mark(award.id).y)
             context.rotate(by: Postmark.turn(award.id))
             context.setAlpha(0.9)
             fill(Postmark.path(date), Postmark.ink, in: context)

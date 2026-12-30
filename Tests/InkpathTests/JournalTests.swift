@@ -104,7 +104,7 @@ import Testing
         let journal = journal()
         journal.hear(.move(CGPoint(x: 0, y: 0)), at: time(28, 9, 0, 0))
         while journal.album.stamps.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
-        #expect(journal.waiting.map(\.id) == ["giraffe", "first", "quiet"])
+        #expect(journal.waiting.map(\.id) == ["quiet", "first", "giraffe"], "The most special one first")
         #expect(journal.album.stamps.map(\.day) == ["2026-12-27", "2026-12-26", "2026-12-27"])
         journal.see(journal.waiting)
         #expect(journal.waiting.isEmpty)

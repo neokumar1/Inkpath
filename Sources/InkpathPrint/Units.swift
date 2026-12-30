@@ -14,6 +14,12 @@ public enum Units: String, CaseIterable, Sendable {
             .measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(isLong ? 2 : 0))).locale(locale))
     }
 
+    /// A distance on a journey, in the same unit as the stamps along it: "6,758 ft".
+    public func distance(_ meters: Double, on journey: Award.Kind, locale: Locale = .current) -> String {
+        let (number, unit) = stamp(meters, isVertical: journey != .walk, locale: locale)
+        return "\(number) \(unit)"
+    }
+
     /// "0.7 m", "2.3 ft".
     public func step(locale: Locale = .current) -> String {
         Measurement(value: Award.step, unit: UnitLength.meters).converted(to: isMetric(locale) ? .meters : .feet)

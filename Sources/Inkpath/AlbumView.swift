@@ -132,14 +132,14 @@ private struct JourneyHeader: View {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(kind.title).font(.system(.title2, design: .serif)).accessibilityAddTraits(.isHeader)
-                        Text("\(units.distance(here * 1000)) \(kind.direction)").font(.title3).monospacedDigit().foregroundStyle(.secondary)
+                        Text("\(units.distance(here, on: kind)) \(kind.direction)").font(.title3).monospacedDigit().foregroundStyle(.secondary)
                     }
                     Text(kind.awards.last { $0.goal <= here }?.fact ?? kind.rule(units)).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 24)
                 VStack(alignment: .trailing, spacing: 3) {
                     if let next {
-                        Text("\(next.award.name) in \(units.distance(next.left * 1000))")
+                        Text("\(next.award.name) in \(units.distance(next.left, on: kind))")
                         if let time = time(for: next.left) { Text(time).foregroundStyle(.secondary) }
                     } else {
                         Text("You've been everywhere")
@@ -205,13 +205,17 @@ struct StampPicture: View {
 
     var body: some View {
         ZStack {
-            if let image { Image(decorative: image, scale: 2).resizable().interpolation(.high).transition(.opacity) } else { Perforated().fill(.quaternary) }
+            if let image { Image(decorative: image, scale: 2).resizable().interpolation(.high).transition(.opacity) } else { Perforated().fill(Color(cgColor: Stamp.paper.cgColor)) }
         }
         .aspectRatio(Stamp.size.width / Stamp.size.height, contentMode: .fit)
         .shadow(color: .black.opacity(0.10), radius: 1, y: 0.5)
         .shadow(color: .black.opacity(0.14), radius: 5, y: 3)
         .task(id: "\(award.id) \(units.rawValue)") {
-            let made = await ThumbnailMaker.stamps.stamp(award, units: units, scale: scale, date: DayStore.date(of: day))
+            let date = DayStore.date(of: day)
+            // Up close it starts as the small one from the album and gets sharp when that's done.
+            if scale > 1 { image = await ThumbnailMaker.stamps.stamp(award, units: units, scale: 1, date: date) }
+            let made = await ThumbnailMaker.stamps.stamp(award, units: units, scale: scale, date: date)
+            guard !Task.isCancelled else { return }
             withAnimation(.easeOut(duration: 0.2)) { image = made }
         }
     }

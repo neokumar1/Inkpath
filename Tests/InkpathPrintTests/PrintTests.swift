@@ -67,6 +67,9 @@ private func page(_ style: Style) -> Print { Print(day: day, sheet: day.sheets[0
     #expect(Units.system.distance(1_840_000, locale: Locale(identifier: "de_DE")) == "1,84 km")
     #expect(Units.system.distance(1_609_344, locale: Locale(identifier: "en_US")) == "1.00 mi")
     #expect(Units.metric.distance(12_000, locale: Locale(identifier: "en_US")) == "12 m")
+    #expect(Units.imperial.distance(2060, on: .climb, locale: Locale(identifier: "en_US")) == "6,759 ft")
+    #expect(Units.imperial.distance(2060, on: .walk, locale: Locale(identifier: "en_US")) == "1.3 mi")
+    #expect(Units.metric.step(locale: Locale(identifier: "en_US")) == "0.7 m")
 }
 
 /// Without taking turns, most of these come out wrong on macOS 27.2.

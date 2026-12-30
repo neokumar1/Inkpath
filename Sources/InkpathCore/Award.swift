@@ -30,6 +30,18 @@ public struct Award: Identifiable, Hashable, Sendable {
     public static func == (a: Award, b: Award) -> Bool { a.id == b.id }
     public func hash(into hasher: inout Hasher) { hasher.combine(id) }
 
+    /// How special it is to get this one, for when several arrive at once.
+    public var rank: Double {
+        let place = Double(kind.awards.firstIndex(of: self) ?? 0)
+        switch kind {
+        case .climb, .dive, .walk: return place
+        case .loyalty: return 1.5 + place * 2
+        case .holidays: return 3.5
+        case .displays: return 2.5
+        case .days: return id == "first" ? 0.5 : 2.5
+        }
+    }
+
     public static func named(_ id: String) -> Award? { all.first { $0.id == id } }
 
     /// One click is one step. Women average about 0.67 m and men 0.76 m: https://www.healthline.com/health/stride-length

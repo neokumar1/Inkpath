@@ -12,6 +12,8 @@ struct MainView: View {
     @State private var showsExample = false
     @State private var display: Display?
     @State private var model = PrintModel()
+    /// Stamps that are arriving right now.
+    @State private var arriving: [Award] = []
 
     private enum Place { case print, gallery, album }
 
@@ -31,14 +33,37 @@ struct MainView: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { SizeQuestion() }
+        .accessibilityHidden(!arriving.isEmpty)
+        .overlay {
+            if !arriving.isEmpty { RevealView(awards: arriving, finish: finish).ignoresSafeArea().transition(.opacity) }
+        }
         // Eight stamps in a row need more room than a print.
         .frame(minWidth: place == .album ? 780 : 640, minHeight: 520)
         .background(Color("Wall", light: 0xE4E1DB, dark: 0x111112))
         .navigationTitle(place == .gallery ? "Gallery" : place == .album ? "Stamps" : showsExample ? "Example" : isToday ? "Today" : title(name))
-        .toolbar { toolbar }
-        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+        .toolbar { if arriving.isEmpty { toolbar } }
+        // A print hangs free, but a page of stamps or days scrolls under the title.
+        .toolbarBackgroundVisibility(place == .print ? .hidden : .automatic, for: .windowToolbar)
         .onChange(of: name) { display = nil }
+        .onAppear(perform: receive)
+        .onDisappear { arriving = [] }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { note in
+            if (note.object as? NSWindow)?.identifier?.rawValue.hasPrefix("main") == true { receive() }
+        }
         .onDisappear { model.close(); Task { await ThumbnailMaker.shared.forget(); await ThumbnailMaker.stamps.forget() } }
+    }
+
+    /// Stamps wait for someone to look, and arrive only once.
+    private func receive() {
+        guard arriving.isEmpty else { return }
+        journal.flush()
+        arriving = journal.waiting
+    }
+
+    private func finish() {
+        // The album is there already when the cover fades.
+        place = .album
+        withAnimation(.easeOut(duration: 0.3)) { arriving = [] }
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {

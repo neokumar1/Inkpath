@@ -5,7 +5,11 @@ import Foundation
 struct Engraving: Sendable {
     /// A filled shape: a line, or an area that hides the lines under it.
     /// Unchecked because Swift doesn't know that a finished path never changes.
-    struct Cut: @unchecked Sendable { let path: CGPath, color: Ink, isLine: Bool }
+    struct Cut: @unchecked Sendable {
+        let path: CGPath, color: Ink, isLine: Bool
+        /// Both sides of a hatched line, there and back again, so it can be shown while it grows.
+        var sides: [CGPoint] = []
+    }
 
     private(set) var cuts: [Cut] = []
     let ink: Ink
@@ -66,9 +70,10 @@ struct Engraving: Sendable {
             right.append(CGPoint(x: here.x - normal.x, y: here.y - normal.y))
         }
         let path = CGMutablePath()
-        path.addLines(between: left + right.reversed())
+        let ribbon = left + right.reversed()
+        path.addLines(between: ribbon)
         path.closeSubpath()
-        cuts.append(Cut(path: path, color: ink ?? self.ink, isLine: true))
+        cuts.append(Cut(path: path, color: ink ?? self.ink, isLine: true, sides: ribbon))
     }
 }
 

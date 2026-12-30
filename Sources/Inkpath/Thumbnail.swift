@@ -56,11 +56,13 @@ actor ThumbnailMaker {
         return image
     }
 
-    /// A stamp costs a tenth of a second to engrave, so it's kept while the window is open.
-    func stamp(_ award: Award, units: Units, scale: Double, date: Date?) -> CGImage? {
+    /// A stamp takes up to a fifth of a second to engrave, so many are made at once, and kept while the window is open.
+    func stamp(_ award: Award, units: Units, scale: Double, date: Date?) async -> CGImage? {
         let key = "\(award.id) \(units.rawValue) \(scale) \(date?.description ?? "")"
         if let image = made[key] { return image }
-        guard !Task.isCancelled, let image = Stamp(award, units: units).image(scale: scale, date: date) else { return nil }
+        guard !Task.isCancelled, let image = await Task.detached(priority: .userInitiated, operation: { Stamp(award, units: units).image(scale: scale, date: date) }).value else { return nil }
+        // Someone else may have asked for the same one meanwhile.
+        if let other = made[key] { return other }
         made[key] = image
         order.append(key)
         if order.count > 60 { made[order.removeFirst()] = nil }

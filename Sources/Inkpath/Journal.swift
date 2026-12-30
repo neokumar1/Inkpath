@@ -108,8 +108,8 @@ final class Journal {
 
     // MARK: Stamps
 
-    /// Earned, but nobody has watched them arrive.
-    var waiting: [Award] { album.stamps.filter { !$0.isSeen }.compactMap { .named($0.id) } }
+    /// Earned, but nobody has watched them arrive. The most special one comes first.
+    var waiting: [Award] { album.stamps.filter { !$0.isSeen }.compactMap { .named($0.id) }.sorted { $0.rank > $1.rank } }
 
     /// How far a journey has gone, and what comes next.
     func meters(_ kind: Award.Kind) -> Double { album.meters(kind, today: today, totals) }

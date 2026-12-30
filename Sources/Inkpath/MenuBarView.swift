@@ -45,8 +45,19 @@ struct MenuBarView: View {
     @AppStorage(Setting.units) private var units = Units.system
     /// Today is drawn as it was when this opened, not again every few seconds.
     @State private var revision = 0
+    /// Stamps that are arriving right now.
+    @State private var arriving: [Award] = []
 
     var body: some View {
+        Group {
+            if arriving.isEmpty { panel } else {
+                RevealView(awards: arriving) { withAnimation(.easeOut(duration: 0.25)) { arriving = [] } }.frame(width: 300, height: 440)
+            }
+        }
+        .background { WindowWatcher(opens: refresh, closes: { arriving = [] }) }
+    }
+
+    @ViewBuilder private var panel: some View {
         @Bindable var journal = journal
         VStack(alignment: .leading, spacing: 14) {
             Button(action: open) {
@@ -65,7 +76,7 @@ struct MenuBarView: View {
                 Text("\(journal.totals.clicks.formatted()) \(journal.totals.clicks == 1 ? "click" : "clicks"), \(units.distance(journal.totals.scrolled)) scrolled")
                     .foregroundStyle(.secondary)
                 if let next = journal.nearest {
-                    Text("Next stamp: \(next.award.name), \(units.distance(next.left * 1000)) to go").foregroundStyle(.secondary).padding(.top, 6)
+                    Text("Next stamp: \(next.award.name), \(units.distance(next.left, on: next.award.kind)) to go").foregroundStyle(.secondary).padding(.top, 6)
                 }
             }
             .animation(.smooth, value: journal.totals)
@@ -97,19 +108,42 @@ struct MenuBarView: View {
         .frame(width: 300)
         // The panel asks for the smallest height, and pictures would give theirs up.
         .fixedSize(horizontal: false, vertical: true)
-        // SwiftUI may keep this view after it closes, so appearing isn't enough.
-        .onAppear(perform: refresh)
-        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in refresh() }
     }
 
     private func refresh() {
         journal.flush()
         revision = journal.revision
+        // The window shows them larger, if it's open.
+        let isOpen = NSApp.windows.contains { $0.isVisible && $0.identifier?.rawValue.hasPrefix("main") == true }
+        if arriving.isEmpty, !isOpen { arriving = journal.waiting }
     }
 
     private func open() {
         openWindow(id: "main")
         NSApp.activate()
         dismiss()
+    }
+}
+
+/// Tells when the panel around it opens and closes. SwiftUI keeps the views of a closed panel, so appearing isn't enough,
+/// and other windows must not count: a stamp would arrive in a panel nobody sees.
+private struct WindowWatcher: NSViewRepresentable {
+    let opens: () -> Void, closes: () -> Void
+
+    func makeNSView(context: Context) -> Watcher { Watcher() }
+    func updateNSView(_ view: Watcher, context: Context) { (view.opens, view.closes) = (opens, closes) }
+
+    final class Watcher: NSView {
+        var opens = {}, closes = {}
+
+        override func viewWillMove(toWindow new: NSWindow?) {
+            NotificationCenter.default.removeObserver(self)
+            guard let new else { return }
+            NotificationCenter.default.addObserver(self, selector: #selector(open), name: NSWindow.didBecomeKeyNotification, object: new)
+            NotificationCenter.default.addObserver(self, selector: #selector(close), name: NSWindow.didResignKeyNotification, object: new)
+        }
+
+        @objc private func open() { opens() }
+        @objc private func close() { closes() }
     }
 }

@@ -5,7 +5,7 @@ import SwiftUI
 
 /// The names under which choices are kept.
 enum Setting {
-    static let style = "style", units = "units", showsDistance = "showsDistance", appearance = "appearance"
+    static let style = "style", units = "units", showsDistance = "showsDistance", appearance = "appearance", playsSounds = "playsSounds"
 }
 
 /// Light or dark, for the windows and for the paper.
@@ -31,6 +31,7 @@ struct SettingsView: View {
     @AppStorage(Setting.units) private var units = Units.system
     @AppStorage(Setting.appearance) private var appearance = Appearance.system
     @AppStorage(Setting.showsDistance) private var showsDistance = false
+    @AppStorage(Setting.playsSounds) private var playsSounds = true
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
     @State private var isDeleting = false
     @State private var problem: String?
@@ -43,6 +44,7 @@ struct SettingsView: View {
                 Toggle("Open at login", isOn: $opensAtLogin)
                     .onChange(of: opensAtLogin) { _, wanted in setLogin(wanted) }
                 Toggle("Show today's distance in the menu bar", isOn: $showsDistance)
+                Toggle("Play a sound when a stamp arrives", isOn: $playsSounds)
                 Picker("Appearance", selection: $appearance) { ForEach(Appearance.allCases, id: \.self) { Text($0.name) } }
                     .onChange(of: appearance) { appearance.apply() }
                 Picker("Units", selection: $units) {
@@ -54,7 +56,8 @@ struct SettingsView: View {
             Section {
                 ForEach(journal.displays.connected) { display in
                     LabeledContent {
-                        SizeField(display: display)
+                        // A Mac knows its own display.
+                        if display.isBuiltIn { Text("\(display.inches.formatted(.number.precision(.fractionLength(1)))) inches") } else { SizeField(display: display) }
                     } label: {
                         Text(display.name)
                         if let kind = Award.named(display.kind.rawValue)?.name, !display.name.contains(kind) { Text(kind) }
