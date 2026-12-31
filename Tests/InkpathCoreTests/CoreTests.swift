@@ -85,6 +85,30 @@ private func day(_ entries: [Entry]) -> Day { Day(date: .now, entries: entries) 
     #expect(store.days() == [name])
 }
 
+@Test func deletingTakesDamagedCopiesToo() throws {
+    let store = DayStore(folder: .temporaryDirectory.appending(path: UUID().uuidString))
+    defer { try? FileManager.default.removeItem(at: store.folder) }
+    for name in ["2026-12-29", "2026-12-30"] {
+        try store.append([.lift(time: 1)], to: name)
+        try Data("nonsense".utf8).write(to: store.folder.appending(path: name + ".ink"))
+        try store.repair(name)
+        try store.append([.lift(time: 2)], to: name)
+    }
+    func files() throws -> [String] { try FileManager.default.contentsOfDirectory(atPath: store.folder.path).sorted() }
+    #expect(try files().count == 4)
+    try store.delete("2026-12-29")
+    #expect(try files().count == 2 && files().allSatisfy { $0.hasPrefix("2026-12-30.ink") })
+    try store.deleteCopies()
+    #expect(try files() == ["2026-12-30.ink"])
+}
+
+@Test func monthsKeepTheOrderOfTheirDays() {
+    let months = Month.split(["2027-01-01", "2026-12-31", "2026-12-02", "2025-12-31"])
+    #expect(months.map(\.id) == ["2027-01", "2026-12", "2025-12"])
+    #expect(months.map(\.days) == [["2027-01-01"], ["2026-12-31", "2026-12-02"], ["2025-12-31"]])
+    #expect(Month.split([]).isEmpty)
+}
+
 @Test func filesAreOnlyReadableByTheirOwner() throws {
     let store = DayStore(folder: .temporaryDirectory.appending(path: UUID().uuidString))
     defer { try? FileManager.default.removeItem(at: store.folder) }

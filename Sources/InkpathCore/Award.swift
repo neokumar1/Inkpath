@@ -156,6 +156,10 @@ public struct Numbers: Codable, Equatable, Sendable {
         }
     }
 
+    public static func + (a: Numbers, b: Numbers) -> Numbers {
+        Numbers(millimeters: a.millimeters + b.millimeters, clicks: a.clicks + b.clicks, scrolled: a.scrolled + b.scrolled)
+    }
+
     /// Whether there's enough to call it a print.
     public var isPrint: Bool { millimeters >= 1000 }
 }

@@ -95,20 +95,25 @@ final class Journal {
     /// Deletes days for good.
     func delete(_ names: [String]) throws {
         flush()
-        defer { days = store.days(); revision += 1; if names.contains(today) { unwritten = []; begin() } }
+        // Also if one of them can't be deleted, because the others are gone.
+        defer { saveAlbum(); days = store.days(); revision += 1; if names.contains(today) { unwritten = []; begin() } }
         for name in names where store.days().contains(name) {
             try store.delete(name)
             album.forget([name])
         }
-        saveAlbum()
     }
 
     /// Everything, stamps too.
     func deleteAll() throws {
-        try delete(days)
+        // Today may have no file yet, only a few seconds that wait to be written.
+        try delete(days + [today])
+        try store.deleteCopies()
         try store.deleteAlbum()
         album = Album()
     }
+
+    /// What a day adds up to, or nil if nobody has added it up yet.
+    func numbers(_ name: String) -> Numbers? { name == today ? totals : album.days[name] }
 
     // MARK: Stamps
 

@@ -12,8 +12,8 @@ The pictures on this page are made-up days, because a real one would show you mi
 
 - **One print a day**, by itself. There's nothing to start or save.
 - **Replay** draws the whole day again in 12 seconds. Drag the slider to see where you were at 3 in the afternoon.
-- **The gallery** keeps every day.
-- **Export** a PNG that's sharp at 12 inches wide, a PDF, or an SVG that a pen plotter can draw.
+- **The gallery** keeps every day, month by month, with what each month adds up to.
+- **Export** a PNG that's sharp at 12 inches wide, a PDF, or an SVG that a pen plotter can draw. Or press ⇧⌘C and paste the picture anywhere.
 - **The numbers** are in the caption: how far your pointer travelled, measured with the real size of your display, and how often you clicked.
 - **Light or dark paper**, the same as your Mac or always the one you like.
 

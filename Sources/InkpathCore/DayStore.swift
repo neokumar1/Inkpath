@@ -79,5 +79,16 @@ public struct DayStore: Sendable {
         try handle.truncate(atOffset: UInt64(good))
     }
 
-    public func delete(_ name: String) throws { try FileManager.default.removeItem(at: file(name)) }
+    /// Copies that were moved aside go too, because they also say where the pointer went.
+    public func delete(_ name: String) throws {
+        try deleteCopies(of: name)
+        try FileManager.default.removeItem(at: file(name))
+    }
+
+    /// The damaged copies of one day, or of all, even if nothing else is left of that day.
+    public func deleteCopies(of name: String? = nil) throws {
+        for file in try FileManager.default.contentsOfDirectory(atPath: folder.path) where file.contains(".ink.damaged-") && file.hasPrefix(name ?? "") {
+            try FileManager.default.removeItem(at: folder.appending(path: file))
+        }
+    }
 }
