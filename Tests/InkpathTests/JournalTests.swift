@@ -112,6 +112,35 @@ import Testing
         #expect(abs(journal.totals.millimeters - 30) < 0.01)
     }
 
+    @Test func deletingAllMissesNothing() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = DayStore(folder: folder), journal = journal()
+        try store.append([.lift(time: 1)], to: "2026-12-20")
+        try Data("nonsense".utf8).write(to: folder.appending(path: "2026-12-20.ink"))
+        try store.repair("2026-12-20")
+        // Not written down yet, so today has no file.
+        journal.hear(.move(CGPoint(x: 0, y: 0)), at: .now)
+        journal.hear(.move(CGPoint(x: 100, y: 0)), at: .now)
+        #expect(journal.days.isEmpty)
+        try journal.deleteAll()
+        journal.flush()
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).isEmpty)
+        #expect(journal.days.isEmpty && journal.totals == Numbers())
+    }
+
+    @Test func everyDayHasItsNumbers() async throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try DayStore(folder: folder).append([.tally(time: 0, millimeters: 4_000, clicks: 7, scrolled: 0)], to: "2026-12-26")
+        let journal = journal()
+        journal.hear(.click(CGPoint(x: 0, y: 0)), at: time(28, 9, 0, 0))
+        journal.flush()
+        while journal.numbers("2026-12-26") == nil { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(journal.numbers("2026-12-26")?.clicks == 7 && journal.numbers("2026-12-28")?.clicks == 1)
+        #expect(journal.numbers("2026-12-27") == nil)
+        let sum = ["2026-12-28", "2026-12-26"].compactMap(journal.numbers).reduce(Numbers(), +)
+        #expect(sum.clicks == 8 && sum.millimeters == 4_000)
+    }
+
     @Test func turningDrawingsOffKeepsNumbers() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         let journal = journal()

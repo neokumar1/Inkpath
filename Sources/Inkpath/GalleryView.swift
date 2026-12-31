@@ -15,18 +15,24 @@ struct GalleryView: View {
     var body: some View {
         ScrollView {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 230, maximum: 340), spacing: 32)], spacing: 34) {
-                ForEach(journal.days, id: \.self) { name in
-                    Button { open(name) } label: {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Thumbnail(name: name, revision: name == journal.today ? revision : 0, style: style, units: units)
-                                .shadow(color: .black.opacity(0.10), radius: 1, y: 1)
-                                .shadow(color: .black.opacity(0.16), radius: 10, y: 6)
-                            Text(label(name)).font(.system(.callout, design: .serif)).foregroundStyle(.secondary)
+                ForEach(Month.split(journal.days)) { month in
+                    Section {
+                        ForEach(month.days, id: \.self) { name in
+                            Button { open(name) } label: {
+                                VStack(alignment: .leading, spacing: 10) {
+                                    Thumbnail(name: name, revision: name == journal.today ? revision : 0, style: style, units: units)
+                                        .shadow(color: .black.opacity(0.10), radius: 1, y: 1)
+                                        .shadow(color: .black.opacity(0.16), radius: 10, y: 6)
+                                    Text(label(name)).font(.system(.callout, design: .serif)).foregroundStyle(.secondary)
+                                }
+                            }
+                            .buttonStyle(Frame())
+                            .accessibilityLabel(label(name))
+                            .contextMenu { Button("Delete This Day…", role: .destructive) { deleting = name } }
                         }
+                    } header: {
+                        MonthHeader(month: month, units: units)
                     }
-                    .buttonStyle(Frame())
-                    .accessibilityLabel(label(name))
-                    .contextMenu { Button("Delete This Day…", role: .destructive) { deleting = name } }
                 }
             }
             .padding(36)
@@ -50,6 +56,25 @@ struct GalleryView: View {
         guard let date = DayStore.date(of: name) else { return name }
         let isThisYear = Calendar.current.isDate(date, equalTo: .now, toGranularity: .year)
         return date.formatted(isThisYear ? .dateTime.weekday(.wide).month(.wide).day() : .dateTime.month(.wide).day().year())
+    }
+
+    /// By itself, so that only this follows today's numbers, not every picture.
+    private struct MonthHeader: View {
+        let month: Month
+        let units: Units
+        @Environment(Journal.self) private var journal
+
+        var body: some View {
+            let sum = month.days.compactMap(journal.numbers).reduce(Numbers(), +)
+            HStack(alignment: .firstTextBaseline) {
+                Text(DayStore.date(of: month.id + "-01")?.formatted(.dateTime.month(.wide).year()) ?? month.id).font(.system(.title2, design: .serif))
+                Spacer()
+                Text("\(units.distance(sum.millimeters)), \(sum.clicks.formatted()) \(sum.clicks == 1 ? "click" : "clicks")")
+                    .font(.callout).monospacedDigit().foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+        }
     }
 
     private struct Frame: ButtonStyle {

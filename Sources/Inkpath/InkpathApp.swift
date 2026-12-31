@@ -71,10 +71,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillFinishLaunching(_ notification: Notification) {
         let event = NSAppleEventManager.shared().currentAppleEvent
         opensWindow = !(event?.eventID == kAEOpenApplication && event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem)
+        // The question comes before the window.
+        if Installer.holds(Bundle.main.bundleURL) { opensWindow = false }
     }
 
     /// Two copies would write to the same file, so the newest takes over.
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Asked first, or this copy would take over from an installed one and then quit.
+        let isInInstaller = Installer.holds(Bundle.main.bundleURL)
+        if isInInstaller, !Installer.asksToStay() { return NSApp.terminate(nil) }
         if let id = Bundle.main.bundleIdentifier {
             for other in NSRunningApplication.runningApplications(withBundleIdentifier: id) where other != .current {
                 other.terminate()
@@ -85,6 +90,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         Appearance.applySaved()
         journal.start()
+        if isInInstaller { opensWindow = true; openMain?() }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {

@@ -22,7 +22,7 @@ struct Thumbnail: View {
                 Image(decorative: image, scale: 2).resizable().aspectRatio(contentMode: .fit).transition(.opacity)
             } else {
                 Rectangle().fill(Color(nsColor: .quaternarySystemFill)).aspectRatio(1200 / 875, contentMode: .fit)
-                if isEmpty { Text(journal.keepsDrawings ? "Nothing drawn yet" : "Numbers only").font(.callout).foregroundStyle(.secondary) }
+                if isEmpty { Text(name == journal.today && journal.keepsDrawings ? "Nothing drawn yet" : "Numbers only").font(.callout).foregroundStyle(.secondary) }
             }
         }
         .task(id: Request(name: name, revision: revision, style: style, isDark: colorScheme == .dark, units: units)) {

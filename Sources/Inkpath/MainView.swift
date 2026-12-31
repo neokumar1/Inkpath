@@ -46,6 +46,8 @@ struct MainView: View {
         // A print hangs free, but a page of stamps or days scrolls under the title.
         .toolbarBackgroundVisibility(place == .print ? .hidden : .automatic, for: .windowToolbar)
         .onChange(of: name) { display = nil }
+        // The gallery can delete the day that's open.
+        .onChange(of: journal.days) { if let picked, !journal.days.contains(picked) { self.picked = nil } }
         .onAppear(perform: receive)
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { note in
             if (note.object as? NSWindow)?.identifier?.rawValue.hasPrefix("main") == true { receive() }
@@ -234,7 +236,8 @@ struct PrintView: View {
     }
 
     private var clock: String? {
-        model.time.map { (Calendar.current.startOfDay(for: .now) + $0).formatted(date: .omitted, time: .shortened) }
+        // From the start of that very day, because clocks may have changed since, or on it.
+        model.time.map { (Calendar.current.startOfDay(for: DayStore.date(of: name) ?? .now) + $0).formatted(date: .omitted, time: .shortened) }
     }
 
     private var empty: some View {
