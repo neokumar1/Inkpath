@@ -14,7 +14,8 @@ enum Installer {
         alert.messageText = "First, move Inkpath to Applications"
         alert.informativeText = "This copy is still in the installer. Drag Inkpath onto the Applications folder there, and then open it from Applications."
         alert.addButton(withTitle: "Quit")
-        alert.addButton(withTitle: "Use It Here").keyEquivalent = "\u{1b}"
+        // Without Esc, because this copy takes over from an installed one that's running.
+        alert.addButton(withTitle: "Use It Here")
         NSApp.activate()
         return alert.runModal() == .alertSecondButtonReturn
     }
