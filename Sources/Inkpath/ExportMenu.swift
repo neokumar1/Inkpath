@@ -15,6 +15,7 @@ struct ExportMenu: View {
             Button("PNG Picture…") { save(.png) }.keyboardShortcut("e")
             Button("PDF for Printing…") { save(.pdf) }
             Button("SVG for Editors and Plotters…") { save(.svg) }
+            Button("Copy Picture", action: copy).keyboardShortcut("c", modifiers: [.command, .shift])
             Divider()
             if page.style != .night {
                 Picker("Paper", selection: Binding { dark } set: { isDark = $0 }) {
@@ -30,15 +31,27 @@ struct ExportMenu: View {
             Label("Export", systemImage: "square.and.arrow.up")
         }
         .menuIndicator(.hidden)
-        .help("Save or share this print")
+        .help("Save, copy or share this print")
         .onChange(of: page.isDark) { isDark = nil }
-        .alert("The print wasn't saved", isPresented: .constant(problem != nil)) { Button("OK") { problem = nil } } message: { Text(problem ?? "") }
+        .alert("That didn't work", isPresented: .constant(problem != nil)) { Button("OK") { problem = nil } } message: { Text(problem ?? "") }
+    }
+
+    private func copy() {
+        let page = page, dark = dark
+        Task { do { try await Inkpath.copy(page, isDark: dark) } catch { problem = error.localizedDescription } }
     }
 
     private func save(_ format: Print.Format) {
         let page = page, dark = dark
         Task { problem = await Inkpath.save("Inkpath \(name)", as: format.type) { try page.on(isDark: dark).data(as: format) } }
     }
+}
+
+/// Draws in the background, and replaces what was copied before only once there's something new.
+func copy(_ page: Print, isDark: Bool, to pasteboard: NSPasteboard = .general) async throws {
+    let picture = try await Task.detached { try page.on(isDark: isDark).data(as: .png) }.value
+    pasteboard.clearContents()
+    pasteboard.setData(picture, forType: .png)
 }
 
 /// Asks where to, and draws and writes in the background. Gives back what went wrong.
